@@ -21,6 +21,15 @@ export interface InnerSpaceCanvasProps {
   onEmotionClick: (emotionId: EmotionId) => void;
 }
 
+interface WaypointState {
+  tx: number;
+  ty: number;
+  dwelling: boolean;
+  timer: number;
+  baseX: number;
+  baseY: number;
+}
+
 export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtterances, onEmotionClick }: InnerSpaceCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
   const bubbleRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -52,8 +61,7 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
       if (disposed) return;
 
       const sprites: Record<string, Sprite> = {};
-      const phases: Record<string, number> = {};
-      const basePositions: Record<string, {x: number, y: number}> = {};
+      const waypoints: Record<string, WaypointState> = {};
       
       textures.forEach((t, i) => {
         const e = emotions[i];
@@ -63,9 +71,9 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         
         // Starting positions in a circle instead of a flat line for a mental arena
         const angle = (i / textures.length) * Math.PI * 2;
-        const radius = 200;
-        const bx = (pixi.screen.width / 2) + Math.cos(angle) * radius;
-        const by = (pixi.screen.height / 2) + Math.sin(angle) * radius;
+        const startRadius = 200;
+        const bx = (pixi.screen.width / 2) + Math.cos(angle) * startRadius;
+        const by = (pixi.screen.height / 2) + Math.sin(angle) * startRadius;
         s.position.set(bx, by);
         
         s.eventMode = 'static';
@@ -74,8 +82,11 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         
         pixi.stage.addChild(s);
         sprites[e.id] = s;
-        phases[e.id] = Math.random() * Math.PI * 2;
-        basePositions[e.id] = { x: bx, y: by };
+        
+        waypoints[e.id] = {
+          tx: bx, ty: by, dwelling: true, timer: Math.random() * 1000,
+          baseX: bx, baseY: by
+        };
         
         const bubble = bubbleRefs.current[e.id];
         if (bubble) {
@@ -89,24 +100,56 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         if (disposed || stoppedRef.current) return;
 
         const hasEvent = !!currentEventRef.current;
+        const centerX = pixi.screen.width / 2;
+        const centerY = pixi.screen.height / 2;
         
         emotions.forEach(e => {
           const s = sprites[e.id];
-          if (!s) return;
+          const wp = waypoints[e.id];
+          if (!s || !wp) return;
           
-          phases[e.id] += (e.movementProfile.speed * 0.02 * ticker.deltaTime);
-          
-          // Wander around base position or center if event exists
-          const cx = hasEvent ? pixi.screen.width / 2 : basePositions[e.id].x;
-          const cy = hasEvent ? pixi.screen.height / 2 : basePositions[e.id].y;
-          const r = hasEvent ? e.movementProfile.range * 15 : e.movementProfile.range * 5;
-          
-          const targetX = cx + Math.cos(phases[e.id]) * r;
-          const targetY = cy + Math.sin(phases[e.id] * 0.8) * r;
-          
-          // ease
-          s.x += (targetX - s.x) * 0.02 * ticker.deltaTime;
-          s.y += (targetY - s.y) * 0.02 * ticker.deltaTime;
+          if (wp.dwelling) {
+            wp.timer -= ticker.deltaMS;
+            if (wp.timer <= 0) {
+              wp.dwelling = false;
+              
+              // Pick a new target
+              const angle = Math.random() * Math.PI * 2;
+              
+              // If there's an event, cluster around center (discussing the situation), 
+              // otherwise wander near base position.
+              const originX = hasEvent ? centerX : wp.baseX;
+              const originY = hasEvent ? centerY : wp.baseY;
+              
+              // Scale range relative to screen size. e.g., range 0.9 = roams widely
+              const maxDist = e.movementProfile.range * (hasEvent ? 120 : 200); 
+              const dist = Math.random() * maxDist;
+              
+              wp.tx = originX + Math.cos(angle) * dist;
+              wp.ty = originY + Math.sin(angle) * dist * 0.8; // flatter oval
+              
+              // Keep on screen
+              wp.tx = Math.max(50, Math.min(pixi.screen.width - 50, wp.tx));
+              wp.ty = Math.max(50, Math.min(pixi.screen.height - 50, wp.ty));
+            }
+          } else {
+            const dx = wp.tx - s.x;
+            const dy = wp.ty - s.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            if (dist < 5) {
+              wp.dwelling = true;
+              // Randomize dwell time slightly around the base profile
+              wp.timer = e.movementProfile.dwellTime * (0.8 + Math.random() * 0.4);
+            } else {
+              // Move at profile speed
+              const speed = (e.movementProfile.speed / 1000) * ticker.deltaMS;
+              // Smooth easing approach for natural feel
+              const approachDist = Math.min(speed, dist);
+              s.x += (dx / dist) * approachDist;
+              s.y += (dy / dist) * approachDist;
+            }
+          }
           
           // update DOM bubble
           const bubble = bubbleRefs.current[e.id];

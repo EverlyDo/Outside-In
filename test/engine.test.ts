@@ -37,6 +37,8 @@ describe('reaction engine (mock provider)', () => {
       expect(r.model).toBe('mock-1');
       expect(r.systemPromptHash).toMatch(/^[0-9a-f]{64}$/);
       expect(r.definitionItem).toMatch(/^(joy|sadness|fear|disgust|anger)\./);
+      expect(r.text).not.toContain('[mock ');
+      expect(r.text.split(',')).toHaveLength(1);
     }
   });
 

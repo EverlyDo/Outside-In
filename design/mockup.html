@@ -143,10 +143,13 @@
   .event-composer {
     margin-top: 20px;
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
   }
-  .event-composer input {
+  .event-composer input,
+  .event-composer select {
     flex: 1;
+    min-width: 120px;
     padding: 10px;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -284,6 +287,10 @@
           <div class="speech-bubble" style="border-color: var(--fear);">I don't know what will happen.</div>
           <div class="avatar-placeholder fear"></div>
         </div>
+        <div class="canvas-avatar" id="avatar-disgust" style="top:12%; left:72%;">
+          <div class="speech-bubble" style="border-color: var(--disgust);">Something about this feels off.</div>
+          <div class="avatar-placeholder disgust"></div>
+        </div>
         <div class="canvas-avatar" id="avatar-anger" style="top:80%; left:80%;">
           <div class="speech-bubble" style="border-color: var(--anger);">They did this on purpose!</div>
           <div class="avatar-placeholder anger"></div>
@@ -345,10 +352,13 @@
 
 <script>
   let reactionStep = 0;
+  let isPaused = false;
   const reactions = [
     { type: 'fear', text: "I don't know what will happen.", log: "Fear: I don't know what will happen." },
     { type: 'anger', text: "They did this on purpose!", log: "Anger: They did this on purpose!" },
-    { type: 'sadness', text: "It's just the situation...", log: "Sadness: It's just the situation..." }
+    { type: 'sadness', text: "It's just the situation...", log: "Sadness: It's just the situation..." },
+    { type: 'disgust', text: "Something about this feels off.", log: "Disgust: Something about this feels off." },
+    { type: 'joy', text: "We'll figure this out!", log: "Joy: We'll figure this out!" }
   ];
 
   function goToStep(step) {
@@ -413,39 +423,70 @@
       
       const composer = document.getElementById('composer-area');
       composer.innerHTML = `
-        <input type="text" id="intervene-input" placeholder="Speak to all emotions...">
-        <button onclick="addIntervention()">Speak</button>
+        <select id="intervene-target" aria-label="Emotion to ask">
+          <option value="joy">Joy</option>
+          <option value="sadness">Sadness</option>
+          <option value="fear">Fear</option>
+          <option value="disgust">Disgust</option>
+          <option value="anger">Anger</option>
+        </select>
+        <input type="text" id="intervene-input" placeholder="Step in with a question or sentence...">
+        <button onclick="addIntervention('one')">Ask one</button>
+        <button onclick="addIntervention('all')">Speak to all</button>
+        <button id="pause-btn" class="secondary" onclick="togglePause()">Pause and look</button>
         <button class="secondary" onclick="showReflection()">End Round</button>
       `;
     }
   }
 
-  function addIntervention() {
+  function addIntervention(kind) {
     const input = document.getElementById('intervene-input');
     if(!input.value) return;
+    const target = document.getElementById('intervene-target').value;
+    const targetName = target.charAt(0).toUpperCase() + target.slice(1);
     
     const log = document.getElementById('log-messages');
     const div = document.createElement('div');
     div.className = 'log-message user';
-    div.innerHTML = `<strong>You:</strong> ${input.value}`;
+    const label = kind === 'one' ? `You → ${targetName}:` : 'You → All:';
+    const strong = document.createElement('strong');
+    strong.textContent = label;
+    div.appendChild(strong);
+    div.appendChild(document.createTextNode(` ${input.value}`));
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
     input.value = '';
     
     // Simulate a response after 1s
     setTimeout(() => {
+      const responseType = kind === 'one' ? target : 'joy';
+      const responseName = kind === 'one' ? targetName : 'Joy';
+      const responseText = kind === 'one' ? 'I hear your question.' : 'We are listening to you!';
       const rDiv = document.createElement('div');
-      rDiv.className = 'log-message joy';
-      rDiv.innerText = "Joy: We are listening to you!";
+      rDiv.className = 'log-message ' + responseType;
+      rDiv.innerText = `${responseName}: ${responseText}`;
       log.appendChild(rDiv);
       log.scrollTop = log.scrollHeight;
       
-      const avatar = document.getElementById('avatar-joy');
+      const avatar = document.getElementById('avatar-' + responseType);
       const bubble = avatar.querySelector('.speech-bubble');
-      bubble.innerText = "We are listening to you!";
+      bubble.innerText = responseText;
       bubble.style.display = 'block';
       setTimeout(() => { bubble.style.display = 'none'; }, 2000);
     }, 800);
+  }
+
+  function togglePause() {
+    isPaused = !isPaused;
+    document.getElementById('main-title').innerText = isPaused
+      ? 'Step 5: Paused — review the dialogue'
+      : 'Step 5: User Intervention';
+    document.getElementById('pause-btn').innerText = isPaused
+      ? 'Resume reactions'
+      : 'Pause and look';
+    document.querySelectorAll('.canvas-avatar').forEach(avatar => {
+      avatar.style.opacity = isPaused ? '0.55' : '1';
+    });
   }
 
   function showReflection() {
@@ -469,6 +510,8 @@
     document.getElementById('main-title').innerText = "Step 3: Event Input";
     document.getElementById('canvas-event').style.display = 'none';
     document.getElementById('log-messages').innerHTML = `<div style="text-align:center; color:#888; font-size:12px; margin-top:50%;">Waiting for event...</div>`;
+    isPaused = false;
+    document.querySelectorAll('.canvas-avatar').forEach(avatar => avatar.style.opacity = '1');
     
     const composer = document.getElementById('composer-area');
     composer.innerHTML = `

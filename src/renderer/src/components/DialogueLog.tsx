@@ -1,3 +1,4 @@
+import { DEFINITIONS_V1 } from '@shared/emotion-definitions';
 import type { Utterance } from '@shared/state';
 
 export interface DialogueLogProps {
@@ -12,11 +13,14 @@ export function DialogueLog({ utterances, autoAdvance, onNextTick }: DialogueLog
   return (
     <section data-component="DialogueLog">
       <p>DialogueLog (stub)</p>
-      <ul>
-        {utterances.map((u) => (
-          <li key={u.id}>{u.text}</li>
-        ))}
-      </ul>
+      {utterances.map((u) => (
+        <div key={u.id} className="card-top-line" data-emotion={u.speakerId}>
+          <span className="dialogue-log-label" data-emotion={u.speakerId}>
+            {u.speakerId === 'user' ? 'You' : DEFINITIONS_V1[u.speakerId].displayName}
+          </span>
+          <p>{u.text}</p>
+        </div>
+      ))}
       {!autoAdvance && <button onClick={onNextTick}>Next</button>}
     </section>
   );

@@ -52,6 +52,12 @@ function smokeCheck(win: BrowserWindow): void {
     await new Promise((r) => setTimeout(r, 1500));
     const list = `[...document.querySelectorAll('[data-component]')].map((n) => n.dataset.component)`;
     const onboarding: string[] = await win.webContents.executeJavaScript(list);
+    const avatars: number = await win.webContents.executeJavaScript(
+      `[...document.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth > 0).length`,
+    );
+    const cssLoaded: boolean = await win.webContents.executeJavaScript(
+      `getComputedStyle(document.documentElement).getPropertyValue('--color-joy').trim() !== ''`,
+    );
     // Go past onboarding, open the researcher panel, to mount the main screen stubs.
     await win.webContents.executeJavaScript(`document.querySelector('[data-component=OnboardingFlow] button').click()`);
     await new Promise((r) => setTimeout(r, 1000));
@@ -60,7 +66,7 @@ function smokeCheck(win: BrowserWindow): void {
     await new Promise((r) => setTimeout(r, 500));
     const found = [...new Set([...onboarding, ...main, ...(await win.webContents.executeJavaScript(list))])];
     // Synchronous write: app.exit() can drop buffered console output.
-    writeSync(1, `[smoke] window open, weakClaims=${weakClaims.length}, components=${found.join(',')}, rendererErrors=${errors}\n`);
+    writeSync(1, `[smoke] window open, weakClaims=${weakClaims.length}, components=${found.join(',')}, avatars=${avatars}, designCss=${cssLoaded}, rendererErrors=${errors}\n`);
     app.exit(found.length > 0 && errors === 0 ? 0 : 1);
   });
 }

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo } from '@shared/ipc';
-import type { Conditions, Session } from '@shared/state';
+import type { Session } from '@shared/state';
 
 export interface ResearcherPanelProps {
-  session: Session | null;
-  onUpdateCondition: <K extends keyof Conditions>(key: K, value: Conditions[K]) => void;
+  session: Session;
+  onUpdateCondition: <K extends keyof Session>(key: K, value: Session[K]) => void;
   onExportLog: () => void;
 }
 
@@ -22,7 +22,7 @@ export function ResearcherPanel({ session }: ResearcherPanelProps) {
         <>
           <p>ResearcherPanel (stub)</p>
           <p>Definitions v{info?.definitionVersion ?? '…'} · weak claims: {info ? info.weakClaims.length : '…'}</p>
-          <pre>{JSON.stringify(session?.conditions ?? null, null, 2)}</pre>
+          <pre>{JSON.stringify({ ...session, rounds: session.rounds.length, voices: session.voices.length }, null, 2)}</pre>
         </>
       )}
     </section>

@@ -7,14 +7,14 @@ import type { EmotionId } from './emotion-definitions';
 
 export interface MovementProfile {
   speed: number; // px per second
-  dwellMs: number; // pause between moves
+  dwellTime: number; // ms pause between moves
   range: number; // 0..1 share of the canvas it roams
 }
 
 export const MOVEMENT_PROFILES: Record<EmotionId, MovementProfile> = {
-  joy: { speed: 90, dwellMs: 1200, range: 0.7 },
-  sadness: { speed: 30, dwellMs: 3000, range: 0.3 },
-  fear: { speed: 140, dwellMs: 500, range: 0.9 }, // doc: changes position often, crosses the space
-  disgust: { speed: 60, dwellMs: 2000, range: 0.4 },
-  anger: { speed: 110, dwellMs: 1500, range: 0.5 },
+  joy: { speed: 90, dwellTime: 1200, range: 0.7 },
+  sadness: { speed: 30, dwellTime: 3000, range: 0.3 },
+  fear: { speed: 140, dwellTime: 500, range: 0.9 }, // doc: changes position often, crosses the space
+  disgust: { speed: 60, dwellTime: 2000, range: 0.4 },
+  anger: { speed: 110, dwellTime: 1500, range: 0.5 },
 };

@@ -2,6 +2,7 @@ import { DEFINITIONS_V1 } from '@shared/emotion-definitions';
 import { MOVEMENT_PROFILES } from '@shared/movement-profiles';
 import type { AppEvent } from '@shared/state';
 import { useUiStore } from './state/store';
+import { AVATARS, colorToken } from './avatars';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { InnerSpaceCanvas, type CanvasEmotion } from './components/InnerSpaceCanvas';
 import { EventComposer } from './components/EventComposer';
@@ -27,7 +28,8 @@ export function App() {
   const emotions: CanvasEmotion[] = (session?.selectedEmotions ?? []).map((id) => ({
     id,
     name: DEFINITIONS_V1[id].displayName,
-    color: '', // Designer's token
+    color: colorToken(id),
+    avatarUrl: AVATARS[id],
     movementProfile: MOVEMENT_PROFILES[id],
   }));
 
@@ -48,15 +50,17 @@ export function App() {
           <div style={{ gridRow: '1 / span 2', gridColumn: 2, overflow: 'auto' }}>
             <DialogueLog
               utterances={state.log}
-              researcherMode={session?.conditions.showEvidenceChips ?? false}
-              autoAdvance={session?.conditions.advanceMode === 'auto'}
+              researcherMode={session?.showEvidenceChips ?? false}
+              autoAdvance={session?.autoAdvance ?? false}
               onNextTick={() => send({ type: 'MOMENT_DONE' })}
             />
-            <ResearcherPanel
-              session={session}
-              onUpdateCondition={(key, value) => dispatch({ type: 'SET_CONDITION', key, value })}
-              onExportLog={() => {}}
-            />
+            {session && (
+              <ResearcherPanel
+                session={session}
+                onUpdateCondition={(key, value) => dispatch({ type: 'SET_CONDITION', key, value })}
+                onExportLog={() => {}}
+              />
+            )}
           </div>
           <div>
             <EventComposer

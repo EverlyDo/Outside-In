@@ -9,7 +9,6 @@ import {
   INITIAL_MACHINE,
   transition,
   type AppEvent,
-  type Conditions,
   type Machine,
   type Session,
   type Utterance,
@@ -29,7 +28,7 @@ export type UiAction =
   | { type: 'ONBOARDING_DONE'; session: Session }
   | { type: 'MACHINE'; event: AppEvent }
   | { type: 'SET_TARGET'; emotionId: EmotionId | null }
-  | { type: 'SET_CONDITION'; key: keyof Conditions; value: Conditions[keyof Conditions] };
+  | { type: 'SET_CONDITION'; key: keyof Session; value: Session[keyof Session] };
 
 export const INITIAL_UI: UiState = {
   screen: 'onboarding',
@@ -49,7 +48,7 @@ export function reducer(s: UiState, a: UiAction): UiState {
       return { ...s, activeTarget: a.emotionId };
     case 'SET_CONDITION':
       if (!s.session) return s;
-      return { ...s, session: { ...s.session, conditions: { ...s.session.conditions, [a.key]: a.value } } };
+      return { ...s, session: { ...s.session, [a.key]: a.value } };
   }
 }
 
@@ -62,8 +61,7 @@ export function createSession(p: Pick<Session, 'userName' | 'userAvatar' | 'sele
     id: crypto.randomUUID(),
     participantId: crypto.randomUUID(),
     startedAt: new Date().toISOString(),
-    conditions: DEFAULT_CONDITIONS,
-    definitionVersion: DEFAULT_CONDITIONS.definitionVersion,
+    ...DEFAULT_CONDITIONS,
     voices: [],
     rounds: [],
     ...p,

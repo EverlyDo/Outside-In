@@ -5,70 +5,72 @@
  */
 import type { EmotionId, PersonalVoice } from './emotion-definitions';
 
-export type AdvanceMode = 'manual' | 'auto';
+/**
+ * Field names follow Planner's design/component-map.md "Core Types". Fields beyond that list
+ * (ids, timestamps, model, systemPromptHash, ...) are what the research log needs.
+ */
 
 /** Researcher conditions, set before a session starts and recorded with it. */
 export interface Conditions {
   definitionVersion: string;
-  personalization: boolean;
+  personalizationEnabled: boolean;
   maxRounds: number; // default 3
-  allowedEmotions: EmotionId[];
-  advanceMode: AdvanceMode; // manual is the default
+  autoAdvance: boolean; // false (manual) is the default
   showEvidenceChips: boolean;
-  fixedScenarioId: string | null;
+  fixedNeutralSceneId: string | null;
+  allowedEmotions: EmotionId[];
 }
 
-export interface Session {
+export interface Session extends Conditions {
+  userName: string; // display only
+  userAvatar: string;
   id: string;
   participantId: string; // assigned separately from the chosen name
   startedAt: string; // ISO time
-  conditions: Conditions;
-  definitionVersion: string;
-  userName: string; // display only
-  userAvatar: string;
   selectedEmotions: EmotionId[];
   voices: PersonalVoice[];
   rounds: Round[];
 }
 
 export interface Round {
-  id: string;
-  index: number;
   eventText: string;
   utterances: Utterance[];
+  id: string;
+  index: number;
   interventions: Intervention[];
   reflection: Reflection | null;
 }
 
-export type Speaker = { kind: 'emotion'; emotionId: EmotionId } | { kind: 'user' };
+export type SpeakerId = 'user' | EmotionId;
 
 export interface Utterance {
   id: string;
-  at: string;
-  speaker: Speaker;
+  speakerId: SpeakerId;
   text: string;
-  /** Path of the definition item the line came from, e.g. "fear.appraisal.certainty". Null for user lines. */
-  definitionItem: string | null;
-  definitionVersion: string;
+  /** Path of the definition item the line came from, e.g. "fear.appraisal.certainty". Absent for user lines. */
+  definitionItem?: string;
+  definitionVersion?: string;
+  at: string;
   /** Reaction this line responds to, if the engine decided it refers to one. */
   inReplyTo: string | null;
   model: string | null;
   systemPromptHash: string | null;
 }
 
-export type InterventionKind = 'askOne' | 'speakToAll' | 'pause' | 'resume';
+/** 'resume' is logged alongside 'pause' (design doc: pauses and resumes are logged). */
+export type InterventionKind = 'ask_one' | 'speak_all' | 'pause' | 'resume';
 
 export interface Intervention {
+  kind: InterventionKind;
+  targetEmotionId?: EmotionId; // set for ask_one
+  text?: string;
   id: string;
   at: string;
-  kind: InterventionKind;
-  target: EmotionId | null; // set for askOne
-  text: string | null;
 }
 
 export interface Reflection {
   thirdPersonSentence: string;
-  lineToKeep: string; // may be empty
+  keptLine: string; // may be empty
 }
 
 // ---- 5-state machine -------------------------------------------------------
@@ -117,10 +119,10 @@ export function transition(m: Machine, e: AppEvent): Machine {
 
 export const DEFAULT_CONDITIONS: Conditions = {
   definitionVersion: '1.2.0',
-  personalization: true,
+  personalizationEnabled: true,
   maxRounds: 3,
-  allowedEmotions: ['joy', 'sadness', 'fear', 'disgust', 'anger'],
-  advanceMode: 'manual',
+  autoAdvance: false,
   showEvidenceChips: false,
-  fixedScenarioId: null,
+  fixedNeutralSceneId: null,
+  allowedEmotions: ['joy', 'sadness', 'fear', 'disgust', 'anger'],
 };

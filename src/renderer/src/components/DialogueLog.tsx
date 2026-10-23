@@ -21,7 +21,7 @@ export function DialogueLog({ utterances, autoAdvance, onNextTick }: DialogueLog
           <p>{u.text}</p>
         </div>
       ))}
-      {!autoAdvance && <button onClick={onNextTick}>Next</button>}
+      {!autoAdvance && <button data-action="next" onClick={onNextTick}>Next</button>}
     </section>
   );
 }

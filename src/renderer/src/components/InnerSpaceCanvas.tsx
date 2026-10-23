@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Application, Assets, Sprite, Graphics } from 'pixi.js';
+import { Application, Assets, Sprite } from 'pixi.js';
 import 'pixi.js/unsafe-eval';
 import type { EmotionId } from '@shared/emotion-definitions';
 import type { MovementProfile } from '@shared/movement-profiles';
@@ -50,24 +50,6 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
       
       const textures = await Promise.all(emotions.map((e) => Assets.load(e.avatarUrl)));
       if (disposed) return;
-      
-      // Draw background neural/orbital rings
-      const rings = new Graphics();
-      rings.position.set(pixi.screen.width / 2, pixi.screen.height / 2);
-      
-      for (let i = 1; i <= 3; i++) {
-        rings.circle(0, 0, i * 120);
-      }
-      rings.stroke({ color: 0xffffff, alpha: 0.05, width: 2 });
-      
-      // Add a soft pulsing glow center
-      const coreGlow = new Graphics();
-      coreGlow.circle(0, 0, 80);
-      coreGlow.fill({ color: 0xffffff, alpha: 0.02 });
-      coreGlow.position.set(pixi.screen.width / 2, pixi.screen.height / 2);
-
-      pixi.stage.addChild(rings);
-      pixi.stage.addChild(coreGlow);
 
       const sprites: Record<string, Sprite> = {};
       const phases: Record<string, number> = {};
@@ -103,14 +85,8 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         }
       });
 
-      let time = 0;
-
       pixi.ticker.add((ticker) => {
         if (disposed || stoppedRef.current) return;
-        
-        time += ticker.deltaTime * 0.01;
-        rings.rotation = time * 0.2;
-        coreGlow.scale.set(1 + Math.sin(time * 2) * 0.1);
 
         const hasEvent = !!currentEventRef.current;
         

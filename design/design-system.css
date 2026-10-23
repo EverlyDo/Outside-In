@@ -1,0 +1,161 @@
+/* 
+ * Outside In - Visual System & Design Tokens
+ * 
+ * Includes emotion color tokens, speech bubble component styling,
+ * avatar treatments, and screen aesthetic constraints.
+ */
+
+:root {
+  /* Emotion Colors - Fixed per design doc. Used for fills/outlines only. */
+  --color-joy: #ffca04;
+  --color-sadness: #2c5cc2;
+  --color-fear: #824cae;
+  --color-disgust: #4b8f33;
+  --color-anger: #e22417;
+
+  /* Typography & Base Colors */
+  --text-default: #1a1a1a;
+  --text-inverse: #ffffff;
+  --bg-canvas: #f4f4f5; /* Inner space aesthetic */
+  --bg-card: #ffffff;
+  --border-default: #e4e4e7;
+  
+  /* Radii for Munder Difflin / pill-shaped gamified aesthetic */
+  --radius-pill: 9999px;
+  --radius-card: 12px;
+  --radius-avatar: 8px; /* Pixel-art friendly rounded corners or pure square */
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+}
+
+/* 
+ * 1. Speech Bubble Component Styling
+ * Pill-shaped, pointing to the character.
+ */
+.speech-bubble {
+  position: relative;
+  background: var(--bg-card);
+  color: var(--text-default); /* Never use emotion color for text */
+  border: 2px solid var(--border-default);
+  border-radius: var(--radius-pill);
+  padding: var(--space-sm) var(--space-md);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  max-width: 250px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease-out;
+}
+
+/* Emotion specific bubble outlines */
+.speech-bubble[data-emotion="joy"] { border-color: var(--color-joy); }
+.speech-bubble[data-emotion="sadness"] { border-color: var(--color-sadness); }
+.speech-bubble[data-emotion="fear"] { border-color: var(--color-fear); }
+.speech-bubble[data-emotion="disgust"] { border-color: var(--color-disgust); }
+.speech-bubble[data-emotion="anger"] { border-color: var(--color-anger); }
+
+/* 
+ * 2. Avatar Treatment 
+ * Pixel style portraits with emotion color outlines
+ */
+.avatar-outline {
+  display: inline-block;
+  border-radius: var(--radius-avatar);
+  border: 3px solid var(--border-default);
+  background-color: var(--bg-card);
+  overflow: hidden;
+  /* Pixel art rendering */
+  image-rendering: pixelated;
+}
+
+.avatar-outline[data-emotion="joy"] { border-color: var(--color-joy); }
+.avatar-outline[data-emotion="sadness"] { border-color: var(--color-sadness); }
+.avatar-outline[data-emotion="fear"] { border-color: var(--color-fear); }
+.avatar-outline[data-emotion="disgust"] { border-color: var(--color-disgust); }
+.avatar-outline[data-emotion="anger"] { border-color: var(--color-anger); }
+
+/* 
+ * 3. Dialogue Log Labels & Cards 
+ */
+.dialogue-log-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-default);
+  /* Use emotion color as a subtle background or left-border to maintain text contrast */
+  border-left: 4px solid var(--border-default);
+}
+.dialogue-log-label[data-emotion="joy"] { border-left-color: var(--color-joy); }
+.dialogue-log-label[data-emotion="sadness"] { border-left-color: var(--color-sadness); }
+.dialogue-log-label[data-emotion="fear"] { border-left-color: var(--color-fear); }
+.dialogue-log-label[data-emotion="disgust"] { border-left-color: var(--color-disgust); }
+.dialogue-log-label[data-emotion="anger"] { border-left-color: var(--color-anger); }
+
+.card-top-line {
+  border-top: 4px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  padding: var(--space-md);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+.card-top-line[data-emotion="joy"] { border-top-color: var(--color-joy); }
+.card-top-line[data-emotion="sadness"] { border-top-color: var(--color-sadness); }
+.card-top-line[data-emotion="fear"] { border-top-color: var(--color-fear); }
+.card-top-line[data-emotion="disgust"] { border-top-color: var(--color-disgust); }
+.card-top-line[data-emotion="anger"] { border-top-color: var(--color-anger); }
+
+/* 
+ * 4. Screen Aesthetics: Onboarding & Inner Space
+ */
+
+/* Onboarding (Character Setup & Emotion Selection) modeled on Munder Difflin */
+.onboarding-screen {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: var(--space-xl);
+  padding: var(--space-xl);
+  background: var(--bg-canvas);
+  min-height: 100vh;
+}
+
+.onboarding-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-md);
+}
+
+.emotion-card-row {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: var(--space-xl);
+  overflow-x: auto;
+  padding-bottom: var(--space-md);
+}
+
+.emotion-card {
+  flex: 0 0 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Inner Space Canvas Aesthetic */
+.inner-space-canvas {
+  width: 100%;
+  height: 60vh;
+  background-color: var(--bg-canvas);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-default);
+  position: relative;
+  overflow: hidden;
+  /* Subtle grid or dot pattern for "mental space" */
+  background-image: radial-gradient(circle at 1px 1px, #d4d4d8 1px, transparent 0);
+  background-size: 24px 24px;
+}

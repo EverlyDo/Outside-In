@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+release/
+*.log
+logs/
+.env
+.env.*
+*.key
+*.pem
+keys/
+secrets/
+.DS_Store
+coverage/

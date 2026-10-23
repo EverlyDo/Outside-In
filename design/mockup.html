@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outside In - Mockup</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --text: #1d1d1f;
+    --panel-bg: #ffffff;
+    --border: #d2d2d7;
+    
+    --joy: #ffca04;
+    --sadness: #2c5cc2;
+    --fear: #824cae;
+    --disgust: #4b8f33;
+    --anger: #e22417;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .app-container {
+    width: 1024px;
+    height: 768px;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .step-view {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 40px;
+    box-sizing: border-box;
+    flex-direction: column;
+  }
+  .step-view.active {
+    display: flex;
+  }
+  h1, h2, h3 { margin-top: 0; }
+  
+  /* Shared Buttons */
+  button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #007aff;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  button:hover { background: #0066d6; }
+  button.secondary { background: #e5e5ea; color: #1d1d1f; }
+  button.secondary:hover { background: #d1d1d6; }
+  button.danger { background: #ff3b30; color: white; position: absolute; top: 10px; right: 10px; z-index: 1000; }
+  
+  /* Step 1 & 2: Onboarding */
+  .grid {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+  .emotion-card {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 15px;
+    flex: 1;
+    text-align: center;
+  }
+  .emotion-card.selected { border-color: #007aff; background: #f0f8ff; }
+  .avatar-placeholder {
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    margin: 0 auto 10px;
+    background: #eee;
+    border: 3px solid;
+  }
+  .avatar-placeholder.joy { border-color: var(--joy); }
+  .avatar-placeholder.sadness { border-color: var(--sadness); }
+  .avatar-placeholder.fear { border-color: var(--fear); }
+  .avatar-placeholder.disgust { border-color: var(--disgust); }
+  .avatar-placeholder.anger { border-color: var(--anger); }
+  
+  /* Main Screen Layout (Steps 3-5) */
+  .main-layout {
+    display: flex;
+    flex: 1;
+    height: calc(100% - 60px);
+    gap: 20px;
+  }
+  .canvas-area {
+    flex: 2;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    position: relative;
+  }
+  .log-area {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+  }
+  .log-messages {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 10px;
+  }
+  .log-message {
+    padding: 8px 12px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    background: #f1f1f1;
+    border-left: 4px solid var(--border);
+  }
+  .log-message.joy { border-left-color: var(--joy); }
+  .log-message.sadness { border-left-color: var(--sadness); }
+  .log-message.fear { border-left-color: var(--fear); }
+  .log-message.disgust { border-left-color: var(--disgust); }
+  .log-message.anger { border-left-color: var(--anger); }
+  .log-message.user { border-left-color: #333; background: #e6f2ff; }
+  
+  .event-composer {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+  }
+  .event-composer input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  
+  /* Inner Space Canvas Items */
+  .canvas-event {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    font-size: 14px;
+    font-style: italic;
+    display: none;
+  }
+  .canvas-avatar {
+    position: absolute;
+    transition: all 0.5s ease;
+  }
+  .speech-bubble {
+    position: absolute;
+    bottom: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 2px solid;
+    border-radius: 16px;
+    padding: 8px 12px;
+    font-size: 12px;
+    width: max-content;
+    max-width: 150px;
+    text-align: center;
+    display: none;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+  
+  /* Reflection Panel */
+  .reflection-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.95);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+  }
+  .reflection-overlay.active { display: flex; }
+  .reflection-content {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    width: 500px;
+    border: 1px solid var(--border);
+  }
+  
+  /* Safety Overlay */
+  .safety-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 200;
+    text-align: center;
+    padding: 40px;
+  }
+  .safety-overlay.active { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <button class="danger" onclick="toggleSafety()">Trigger Crisis Signal</button>
+
+  <!-- Step 1: Character & Emotions -->
+  <div id="step-1" class="step-view active">
+    <h2>Step 1: Character and Emotions</h2>
+    <p>Name your character and choose the emotions you want to bring in (all 5 selected by default).</p>
+    <div style="margin-bottom: 20px;">
+      <input type="text" placeholder="Your Name" style="padding:10px; border-radius:6px; border:1px solid #ccc;">
+    </div>
+    <div class="grid">
+      <div class="emotion-card selected"><div class="avatar-placeholder joy"></div><strong>Joy</strong><p style="font-size:12px;color:#666;">Character description only.</p></div>
+      <div class="emotion-card selected"><div class="avatar-placeholder sadness"></div><strong>Sadness</strong><p style="font-size:12px;color:#666;">Attribution to the situation.</p></div>
+      <div class="emotion-card selected"><div class="avatar-placeholder fear"></div><strong>Fear</strong><p style="font-size:12px;color:#666;">Low certainty, low control.</p></div>
+      <div class="emotion-card selected"><div class="avatar-placeholder disgust"></div><strong>Disgust</strong><p style="font-size:12px;color:#666;">Did not increase egocentrism.</p></div>
+      <div class="emotion-card selected"><div class="avatar-placeholder anger"></div><strong>Anger</strong><p style="font-size:12px;color:#666;">High certainty, individual control.</p></div>
+    </div>
+    <button onclick="goToStep(2)">Next: Personalize Voices</button>
+  </div>
+
+  <!-- Step 2: Speech Bubble Personalization -->
+  <div id="step-2" class="step-view">
+    <h2>Step 2: Speech Bubble Personalization</h2>
+    <p>Neutral Scene: <em>"You are waiting at a café. Your friend is 15 minutes late and hasn't texted."</em></p>
+    <div class="grid">
+      <div class="emotion-card"><div class="avatar-placeholder joy"></div><input type="text" placeholder="Joy's reaction" style="width:100%"></div>
+      <div class="emotion-card"><div class="avatar-placeholder sadness"></div><input type="text" placeholder="Sadness's reaction" style="width:100%"></div>
+      <div class="emotion-card"><div class="avatar-placeholder fear"></div><input type="text" placeholder="Fear's reaction" style="width:100%"></div>
+      <div class="emotion-card"><div class="avatar-placeholder disgust"></div><input type="text" placeholder="Disgust's reaction" style="width:100%"></div>
+      <div class="emotion-card"><div class="avatar-placeholder anger"></div><input type="text" placeholder="Anger's reaction" style="width:100%"></div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="secondary" onclick="alert('Preview plays out scene...')">Preview</button>
+      <button onclick="goToStep(3)">Finish Setup</button>
+    </div>
+  </div>
+
+  <!-- Main View: Event Input (Step 3), Reaction (Step 4), Intervention (Step 5) -->
+  <div id="step-main" class="step-view" style="padding:20px;">
+    <h2 id="main-title">Step 3: Event Input</h2>
+    <div class="main-layout">
+      <!-- Inner Space Canvas -->
+      <div class="canvas-area">
+        <div class="canvas-event" id="canvas-event">Event text goes here</div>
+        
+        <div class="canvas-avatar" id="avatar-joy" style="top:20%; left:20%;">
+          <div class="speech-bubble" style="border-color: var(--joy);">We'll figure this out!</div>
+          <div class="avatar-placeholder joy"></div>
+        </div>
+        <div class="canvas-avatar" id="avatar-sadness" style="top:70%; left:30%;">
+          <div class="speech-bubble" style="border-color: var(--sadness);">It's just the situation...</div>
+          <div class="avatar-placeholder sadness"></div>
+        </div>
+        <div class="canvas-avatar" id="avatar-fear" style="top:40%; left:70%;">
+          <div class="speech-bubble" style="border-color: var(--fear);">I don't know what will happen.</div>
+          <div class="avatar-placeholder fear"></div>
+        </div>
+        <div class="canvas-avatar" id="avatar-anger" style="top:80%; left:80%;">
+          <div class="speech-bubble" style="border-color: var(--anger);">They did this on purpose!</div>
+          <div class="avatar-placeholder anger"></div>
+        </div>
+      </div>
+      
+      <!-- Dialogue Log -->
+      <div class="log-area">
+        <div class="log-messages" id="log-messages">
+          <div style="text-align:center; color:#888; font-size:12px; margin-top:50%;">Waiting for event...</div>
+        </div>
+        
+        <!-- Intervention / Event Composer Bar -->
+        <div id="composer-area" class="event-composer">
+          <!-- Swaps based on state -->
+          <input type="text" id="event-input" placeholder="Describe what happened, do not interpret...">
+          <button id="main-action-btn" onclick="submitEvent()">Submit Event</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reflection Overlay (Step 6) -->
+  <div id="reflection-overlay" class="reflection-overlay">
+    <div class="reflection-content">
+      <h2>Step 6: Distancing Reflection</h2>
+      <div id="ref-viewpoint">
+        <p><strong>Viewpoint Summary:</strong></p>
+        <ul style="font-size:14px; color:#555;">
+          <li>Joy saw an opportunity.</li>
+          <li>Fear felt uncertain about the outcome.</li>
+          <li>Anger blamed the other person.</li>
+        </ul>
+        <button onclick="nextRef('ref-thirdperson')">Next</button>
+      </div>
+      <div id="ref-thirdperson" style="display:none;">
+        <p>Rewrite the event as a single sentence about yourself in the third person (use a name/role instead of "I"):</p>
+        <input type="text" style="width:100%; padding:10px; margin-bottom:15px; box-sizing:border-box;">
+        <button onclick="nextRef('ref-keepline')">Next</button>
+      </div>
+      <div id="ref-keepline" style="display:none;">
+        <p>Write one sentence about a viewpoint you want to take with you (optional):</p>
+        <input type="text" style="width:100%; padding:10px; margin-bottom:15px; box-sizing:border-box;">
+        <button onclick="finishRound()">Finish Round</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety Overlay -->
+  <div id="safety-overlay" class="safety-overlay">
+    <h2>Safety Notice</h2>
+    <p>We detected content that suggests you might be in distress.</p>
+    <p>Please remember that you are not alone. Support is available.</p>
+    <p>Call the National Crisis Line at 988.</p>
+    <button class="secondary" style="margin-top:20px;" onclick="toggleSafety()">I understand, close panel</button>
+  </div>
+
+</div>
+
+<script>
+  let reactionStep = 0;
+  const reactions = [
+    { type: 'fear', text: "I don't know what will happen.", log: "Fear: I don't know what will happen." },
+    { type: 'anger', text: "They did this on purpose!", log: "Anger: They did this on purpose!" },
+    { type: 'sadness', text: "It's just the situation...", log: "Sadness: It's just the situation..." }
+  ];
+
+  function goToStep(step) {
+    document.querySelectorAll('.step-view').forEach(el => el.classList.remove('active'));
+    if (step === 3) {
+      document.getElementById('step-main').classList.add('active');
+    } else {
+      document.getElementById('step-' + step).classList.add('active');
+    }
+  }
+
+  function submitEvent() {
+    const input = document.getElementById('event-input');
+    if(!input.value) return;
+    
+    // Show event on canvas
+    const canvasEvt = document.getElementById('canvas-event');
+    canvasEvt.innerText = input.value;
+    canvasEvt.style.display = 'block';
+    
+    // Clear log
+    document.getElementById('log-messages').innerHTML = `<div class="log-message user"><strong>Event:</strong> ${input.value}</div>`;
+    
+    // Setup Reaction state (Step 4)
+    document.getElementById('main-title').innerText = "Step 4: Emotion Reaction";
+    input.style.display = 'none';
+    
+    const btn = document.getElementById('main-action-btn');
+    btn.innerText = "Next Reaction";
+    btn.onclick = playNextReaction;
+    reactionStep = 0;
+  }
+
+  function playNextReaction() {
+    if (reactionStep < reactions.length) {
+      const r = reactions[reactionStep];
+      
+      // Hide all bubbles first
+      document.querySelectorAll('.speech-bubble').forEach(b => b.style.display = 'none');
+      
+      // Show this bubble
+      const avatar = document.getElementById('avatar-' + r.type);
+      if(avatar) {
+        avatar.querySelector('.speech-bubble').style.display = 'block';
+        // Move avatar slightly to simulate movement
+        avatar.style.left = (parseInt(avatar.style.left) + (Math.random()*10 - 5)) + '%';
+      }
+      
+      // Add to log
+      const log = document.getElementById('log-messages');
+      const div = document.createElement('div');
+      div.className = 'log-message ' + r.type;
+      div.innerText = r.log;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      
+      reactionStep++;
+    } else {
+      // Step 5: Interventions
+      document.querySelectorAll('.speech-bubble').forEach(b => b.style.display = 'none');
+      document.getElementById('main-title').innerText = "Step 5: User Intervention";
+      
+      const composer = document.getElementById('composer-area');
+      composer.innerHTML = `
+        <input type="text" id="intervene-input" placeholder="Speak to all emotions...">
+        <button onclick="addIntervention()">Speak</button>
+        <button class="secondary" onclick="showReflection()">End Round</button>
+      `;
+    }
+  }
+
+  function addIntervention() {
+    const input = document.getElementById('intervene-input');
+    if(!input.value) return;
+    
+    const log = document.getElementById('log-messages');
+    const div = document.createElement('div');
+    div.className = 'log-message user';
+    div.innerHTML = `<strong>You:</strong> ${input.value}`;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    input.value = '';
+    
+    // Simulate a response after 1s
+    setTimeout(() => {
+      const rDiv = document.createElement('div');
+      rDiv.className = 'log-message joy';
+      rDiv.innerText = "Joy: We are listening to you!";
+      log.appendChild(rDiv);
+      log.scrollTop = log.scrollHeight;
+      
+      const avatar = document.getElementById('avatar-joy');
+      const bubble = avatar.querySelector('.speech-bubble');
+      bubble.innerText = "We are listening to you!";
+      bubble.style.display = 'block';
+      setTimeout(() => { bubble.style.display = 'none'; }, 2000);
+    }, 800);
+  }
+
+  function showReflection() {
+    document.getElementById('reflection-overlay').classList.add('active');
+    document.getElementById('ref-viewpoint').style.display = 'block';
+    document.getElementById('ref-thirdperson').style.display = 'none';
+    document.getElementById('ref-keepline').style.display = 'none';
+  }
+
+  function nextRef(id) {
+    document.getElementById('ref-viewpoint').style.display = 'none';
+    document.getElementById('ref-thirdperson').style.display = 'none';
+    document.getElementById('ref-keepline').style.display = 'none';
+    document.getElementById(id).style.display = 'block';
+  }
+
+  function finishRound() {
+    document.getElementById('reflection-overlay').classList.remove('active');
+    
+    // Reset back to Step 3
+    document.getElementById('main-title').innerText = "Step 3: Event Input";
+    document.getElementById('canvas-event').style.display = 'none';
+    document.getElementById('log-messages').innerHTML = `<div style="text-align:center; color:#888; font-size:12px; margin-top:50%;">Waiting for event...</div>`;
+    
+    const composer = document.getElementById('composer-area');
+    composer.innerHTML = `
+      <input type="text" id="event-input" placeholder="Describe what happened, do not interpret...">
+      <button id="main-action-btn" onclick="submitEvent()">Submit Event</button>
+    `;
+  }
+
+  function toggleSafety() {
+    const overlay = document.getElementById('safety-overlay');
+    if(overlay.classList.contains('active')) {
+      overlay.classList.remove('active');
+    } else {
+      overlay.classList.add('active');
+    }
+  }
+</script>
+</body>
+</html>

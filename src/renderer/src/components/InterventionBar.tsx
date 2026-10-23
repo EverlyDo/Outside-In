@@ -1,15 +1,24 @@
-import { useStore } from '../state/store';
+import { useState } from 'react';
+import type { EmotionId } from '@shared/emotion-definitions';
+import type { AppState } from '@shared/state';
+
+export interface InterventionBarProps {
+  appState: AppState;
+  onSpeakToAll: (text: string) => void;
+  onAskEmotion: (emotionId: EmotionId, text: string) => void;
+  onTogglePause: () => void;
+  activeTarget: EmotionId | null; // set when an avatar was clicked
+}
 
 /** Stub. Ask one, speak to all, and pause in one row. */
-export function InterventionBar() {
-  const { state, dispatch } = useStore();
-  const s = state.machine.state;
+export function InterventionBar({ appState, onTogglePause }: InterventionBarProps) {
+  const [inputText] = useState('');
   return (
-    <section data-component="InterventionBar">
-      <span>InterventionBar (stub) · state: {s}</span>
-      {s === 'reacting' && <button onClick={() => dispatch({ type: 'MACHINE', event: { type: 'PAUSE' } })}>Pause</button>}
-      {s === 'paused' && <button onClick={() => dispatch({ type: 'MACHINE', event: { type: 'RESUME' } })}>Resume</button>}
-      <button onClick={() => dispatch({ type: 'TOGGLE_RESEARCHER' })}>Researcher</button>
+    <section data-component="InterventionBar" data-input={inputText.length}>
+      <span>InterventionBar (stub) · state: {appState}</span>
+      {(appState === 'reacting' || appState === 'paused') && (
+        <button onClick={onTogglePause}>{appState === 'paused' ? 'Resume' : 'Pause'}</button>
+      )}
     </section>
   );
 }

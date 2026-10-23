@@ -1,14 +1,29 @@
 import { useEffect, useRef } from 'react';
 import { Application } from 'pixi.js';
 import 'pixi.js/unsafe-eval'; // lets Pixi run under the strict CSP (no eval)
-import { MOVEMENT_PROFILES } from '@shared/movement-profiles';
-import { useStore } from '../state/store';
+import type { EmotionId } from '@shared/emotion-definitions';
+import type { MovementProfile } from '@shared/movement-profiles';
+import type { AppState, Utterance } from '@shared/state';
 
-/** Stub. Pixi.js stage for avatars, movement (reads MOVEMENT_PROFILES) and bubble animation. */
-export function InnerSpaceCanvas() {
+export interface CanvasEmotion {
+  id: EmotionId;
+  name: string;
+  color: string; // token from Designer
+  movementProfile: MovementProfile;
+}
+
+export interface InnerSpaceCanvasProps {
+  emotions: CanvasEmotion[];
+  appState: AppState;
+  currentEvent: string | null;
+  activeUtterances: Utterance[];
+  onEmotionClick: (emotionId: EmotionId) => void;
+}
+
+/** Stub. Pixi.js stage for avatars, movement (from each movementProfile) and bubble animation. */
+export function InnerSpaceCanvas({ emotions, appState }: InnerSpaceCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
-  const { state } = useStore();
-  const paused = state.machine.state === 'paused' || state.machine.state === 'safety';
+  const stopped = appState === 'paused' || appState === 'safety';
 
   useEffect(() => {
     const el = host.current;
@@ -31,8 +46,8 @@ export function InnerSpaceCanvas() {
     <div
       ref={host}
       data-component="InnerSpaceCanvas"
-      data-paused={paused}
-      data-profiles={Object.keys(MOVEMENT_PROFILES).length}
+      data-stopped={stopped}
+      data-emotions={emotions.length}
       style={{ position: 'relative', minHeight: 0 }}
     />
   );

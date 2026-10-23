@@ -1,12 +1,21 @@
-import { useStore } from '../state/store';
+import { useState } from 'react';
+import type { EmotionId } from '@shared/emotion-definitions';
+import type { Reflection } from '@shared/state';
+
+type Step = 'viewpoint' | 'third_person' | 'keep_line';
+
+export interface ReflectionPanelProps {
+  viewpointSummary: Partial<Record<EmotionId, string>>;
+  onComplete: (reflection: Reflection) => void;
+}
 
 /** Stub. Viewpoint summary, third person sentence, line to keep, in that order. */
-export function ReflectionPanel() {
-  const { dispatch } = useStore();
+export function ReflectionPanel({ onComplete }: ReflectionPanelProps) {
+  const [step] = useState<Step>('viewpoint');
   return (
-    <section data-component="ReflectionPanel">
+    <section data-component="ReflectionPanel" data-step={step}>
       <p>ReflectionPanel (stub)</p>
-      <button onClick={() => dispatch({ type: 'MACHINE', event: { type: 'REFLECTION_DONE' } })}>Done</button>
+      <button onClick={() => onComplete({ thirdPersonSentence: '', lineToKeep: '' })}>Done</button>
     </section>
   );
 }

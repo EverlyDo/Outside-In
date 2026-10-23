@@ -56,7 +56,7 @@ function smokeCheck(win: BrowserWindow): void {
     await win.webContents.executeJavaScript(`document.querySelector('[data-component=OnboardingFlow] button').click()`);
     await new Promise((r) => setTimeout(r, 1000));
     const main: string[] = await win.webContents.executeJavaScript(list);
-    await win.webContents.executeJavaScript(`[...document.querySelectorAll('button')].find((b) => b.textContent === 'Researcher').click()`);
+    await win.webContents.executeJavaScript(`document.querySelector('[data-component=ResearcherPanel] button').click()`);
     await new Promise((r) => setTimeout(r, 500));
     const found = [...new Set([...onboarding, ...main, ...(await win.webContents.executeJavaScript(list))])];
     // Synchronous write: app.exit() can drop buffered console output.

@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo } from '@shared/ipc';
-import { DEFAULT_CONDITIONS } from '@shared/state';
-import { useStore } from '../state/store';
+import type { Conditions, Session } from '@shared/state';
+
+export interface ResearcherPanelProps {
+  session: Session | null;
+  onUpdateCondition: <K extends keyof Conditions>(key: K, value: Conditions[K]) => void;
+  onExportLog: () => void;
+}
 
 /** Stub. Condition settings, evidence chip details and export. */
-export function ResearcherPanel() {
-  const { state } = useStore();
+export function ResearcherPanel({ session }: ResearcherPanelProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const [info, setInfo] = useState<AppInfo | null>(null);
   useEffect(() => {
-    window.outsideIn.getAppInfo().then(setInfo);
-  }, []);
-  const conditions = state.session?.conditions ?? DEFAULT_CONDITIONS;
+    if (isOpen) window.outsideIn.getAppInfo().then(setInfo);
+  }, [isOpen]);
   return (
     <section data-component="ResearcherPanel">
-      <p>ResearcherPanel (stub)</p>
-      <p>Definitions v{info?.definitionVersion ?? '…'} · weak claims: {info ? info.weakClaims.length : '…'}</p>
-      <pre>{JSON.stringify(conditions, null, 2)}</pre>
+      <button onClick={() => setIsOpen(!isOpen)}>Researcher</button>
+      {isOpen && (
+        <>
+          <p>ResearcherPanel (stub)</p>
+          <p>Definitions v{info?.definitionVersion ?? '…'} · weak claims: {info ? info.weakClaims.length : '…'}</p>
+          <pre>{JSON.stringify(session?.conditions ?? null, null, 2)}</pre>
+        </>
+      )}
     </section>
   );
 }

@@ -32,7 +32,7 @@ interface WaypointState {
 
 export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtterances, onEmotionClick }: InnerSpaceCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
-  const bubbleRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const overlayRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const stopped = appState === 'paused' || appState === 'safety';
   const stoppedRef = useRef(stopped);
   const currentEventRef = useRef(currentEvent);
@@ -69,7 +69,7 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         s.anchor.set(0.5);
         s.scale.set(0.5); // size adjustment if needed, assets are 128x128
         
-        // Starting positions in a circle instead of a flat line for a mental arena
+        // Starting positions in a circle around the headquarters console
         const angle = (i / textures.length) * Math.PI * 2;
         const startRadius = 200;
         const bx = (pixi.screen.width / 2) + Math.cos(angle) * startRadius;
@@ -88,11 +88,10 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
           baseX: bx, baseY: by
         };
         
-        const bubble = bubbleRefs.current[e.id];
-        if (bubble) {
-          bubble.style.transform = `translate(-50%, -100%)`;
-          bubble.style.left = `${s.x}px`;
-          bubble.style.top = `${s.y - 40}px`;
+        const overlay = overlayRefs.current[e.id];
+        if (overlay) {
+          overlay.style.left = `${s.x}px`;
+          overlay.style.top = `${s.y}px`;
         }
       });
 
@@ -113,7 +112,6 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
             if (wp.timer <= 0) {
               wp.dwelling = false;
               
-              // Pick a new target
               const angle = Math.random() * Math.PI * 2;
               
               // If there's an event, cluster around center (discussing the situation), 
@@ -139,23 +137,20 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
             
             if (dist < 5) {
               wp.dwelling = true;
-              // Randomize dwell time slightly around the base profile
               wp.timer = e.movementProfile.dwellTime * (0.8 + Math.random() * 0.4);
             } else {
-              // Move at profile speed
               const speed = (e.movementProfile.speed / 1000) * ticker.deltaMS;
-              // Smooth easing approach for natural feel
               const approachDist = Math.min(speed, dist);
               s.x += (dx / dist) * approachDist;
               s.y += (dy / dist) * approachDist;
             }
           }
           
-          // update DOM bubble
-          const bubble = bubbleRefs.current[e.id];
-          if (bubble) {
-            bubble.style.left = `${s.x}px`;
-            bubble.style.top = `${s.y - 40}px`;
+          // update DOM overlay containing both bubble and label
+          const overlay = overlayRefs.current[e.id];
+          if (overlay) {
+            overlay.style.left = `${s.x}px`;
+            overlay.style.top = `${s.y}px`;
           }
         });
       });
@@ -194,18 +189,49 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         return (
           <div 
             key={e.id}
-            ref={(el) => (bubbleRefs.current[e.id] = el)}
-            className="speech-bubble"
-            data-emotion={e.id}
+            ref={(el) => (overlayRefs.current[e.id] = el)}
             style={{
               position: 'absolute',
-              opacity: activeUtterance ? 1 : 0,
               pointerEvents: 'none',
-              transition: 'opacity 0.2s ease-in-out',
-              zIndex: activeUtterance ? 20 : 1
+              zIndex: 20
             }}
           >
-            {activeUtterance?.text || ''}
+            {/* Name Label (Below Avatar) */}
+            <div 
+              style={{
+                position: 'absolute',
+                top: '40px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: 'rgba(255, 255, 255, 0.9)',
+                padding: '2px 8px',
+                borderRadius: '12px',
+                fontSize: '11px',
+                fontWeight: 700,
+                color: '#333',
+                border: `2px solid var(--color-${e.id})`,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+              }}
+            >
+              {e.name}
+            </div>
+
+            {/* Speech Bubble (Above Avatar) */}
+            <div 
+              className="speech-bubble"
+              data-emotion={e.id}
+              style={{
+                position: 'absolute',
+                top: '-40px',
+                left: '50%',
+                transform: 'translate(-50%, -100%)',
+                opacity: activeUtterance ? 1 : 0,
+                transition: 'opacity 0.2s ease-in-out'
+              }}
+            >
+              {activeUtterance?.text || ''}
+            </div>
           </div>
         );
       })}

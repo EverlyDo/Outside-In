@@ -38,3 +38,10 @@ The Claude provider requires `ANTHROPIC_API_KEY` in the main-process environment
 ## Source of truth
 
 `src/shared/emotion-definitions.ts` is authoritative for the fixed emotion claims and prompt construction. Do not rewrite or personalize its claims in other layers. `src/shared/state.ts` is authoritative for the runtime state types and transitions. The design specification is maintained separately from implementation; this README and the architecture document call out where the two differ.
+
+## Reaction engine (main process)
+
+- Provider: `OUTSIDE_IN_PROVIDER=claude|mock|local`. Default is Claude (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set in main's environment, otherwise a deterministic mock. `local` is a placeholder seam that falls back to the mock.
+- Research log: JSONL, one file per session, in `<userData>/logs` (or `OUTSIDE_IN_LOG_DIR`).
+- Conditions: `<userData>/conditions.json` (or `OUTSIDE_IN_CONDITIONS`), written with defaults if missing; unknown or mistyped fields stop the app.
+- Crisis check: stub detector that only flags the test marker `#crisis-test` (detection method is an open decision).

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Application, Assets, Sprite } from 'pixi.js';
+import { Application, Assets, Sprite, Graphics } from 'pixi.js';
 import 'pixi.js/unsafe-eval';
 import type { EmotionId } from '@shared/emotion-definitions';
 import type { MovementProfile } from '@shared/movement-profiles';
@@ -51,6 +51,24 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
       const textures = await Promise.all(emotions.map((e) => Assets.load(e.avatarUrl)));
       if (disposed) return;
       
+      // Draw background neural/orbital rings
+      const rings = new Graphics();
+      rings.position.set(pixi.screen.width / 2, pixi.screen.height / 2);
+      
+      for (let i = 1; i <= 3; i++) {
+        rings.circle(0, 0, i * 120);
+      }
+      rings.stroke({ color: 0xffffff, alpha: 0.05, width: 2 });
+      
+      // Add a soft pulsing glow center
+      const coreGlow = new Graphics();
+      coreGlow.circle(0, 0, 80);
+      coreGlow.fill({ color: 0xffffff, alpha: 0.02 });
+      coreGlow.position.set(pixi.screen.width / 2, pixi.screen.height / 2);
+
+      pixi.stage.addChild(rings);
+      pixi.stage.addChild(coreGlow);
+
       const sprites: Record<string, Sprite> = {};
       const phases: Record<string, number> = {};
       const basePositions: Record<string, {x: number, y: number}> = {};
@@ -61,8 +79,11 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         s.anchor.set(0.5);
         s.scale.set(0.5); // size adjustment if needed, assets are 128x128
         
-        const bx = ((i + 1) * pixi.screen.width) / (textures.length + 1);
-        const by = pixi.screen.height / 2;
+        // Starting positions in a circle instead of a flat line for a mental arena
+        const angle = (i / textures.length) * Math.PI * 2;
+        const radius = 200;
+        const bx = (pixi.screen.width / 2) + Math.cos(angle) * radius;
+        const by = (pixi.screen.height / 2) + Math.sin(angle) * radius;
         s.position.set(bx, by);
         
         s.eventMode = 'static';
@@ -74,7 +95,6 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         phases[e.id] = Math.random() * Math.PI * 2;
         basePositions[e.id] = { x: bx, y: by };
         
-        // Initial position of DOM bubbles
         const bubble = bubbleRefs.current[e.id];
         if (bubble) {
           bubble.style.transform = `translate(-50%, -100%)`;
@@ -83,8 +103,15 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
         }
       });
 
+      let time = 0;
+
       pixi.ticker.add((ticker) => {
         if (disposed || stoppedRef.current) return;
+        
+        time += ticker.deltaTime * 0.01;
+        rings.rotation = time * 0.2;
+        coreGlow.scale.set(1 + Math.sin(time * 2) * 0.1);
+
         const hasEvent = !!currentEventRef.current;
         
         emotions.forEach(e => {
@@ -134,8 +161,10 @@ export function InnerSpaceCanvas({ emotions, appState, currentEvent, activeUtter
       {currentEvent && (
         <div style={{
           position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-          background: 'white', padding: '15px', borderRadius: '8px',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.1)', fontSize: '14px', fontStyle: 'italic', zIndex: 10
+          background: 'rgba(255, 255, 255, 0.95)', padding: '20px 30px', borderRadius: '12px',
+          boxShadow: '0 10px 40px rgba(0,0,0,0.3), 0 0 20px rgba(255,255,255,0.2)', 
+          fontSize: '16px', fontStyle: 'italic', zIndex: 10, color: '#1a1a2e',
+          maxWidth: '80%', textAlign: 'center', fontWeight: 500, letterSpacing: '0.2px'
         }}>
           {currentEvent}
         </div>

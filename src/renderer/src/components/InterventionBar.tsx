@@ -7,18 +7,46 @@ export interface InterventionBarProps {
   onSpeakToAll: (text: string) => void;
   onAskEmotion: (emotionId: EmotionId, text: string) => void;
   onTogglePause: () => void;
-  activeTarget: EmotionId | null; // set when an avatar was clicked
+  activeTarget: EmotionId | null;
 }
 
-/** Stub. Ask one, speak to all, and pause in one row. */
-export function InterventionBar({ appState, onTogglePause }: InterventionBarProps) {
-  const [inputText] = useState('');
+export function InterventionBar({ appState, onTogglePause, onSpeakToAll, onAskEmotion, activeTarget }: InterventionBarProps) {
+  const [inputText, setInputText] = useState('');
+
+  if (appState !== 'reacting' && appState !== 'paused') return null;
+
+  const handleSend = () => {
+    if (!inputText.trim()) return;
+    if (activeTarget) {
+      onAskEmotion(activeTarget, inputText);
+    } else {
+      onSpeakToAll(inputText);
+    }
+    setInputText('');
+  };
+
   return (
-    <section data-component="InterventionBar" data-input={inputText.length}>
-      <span>InterventionBar (stub) · state: {appState}</span>
-      {(appState === 'reacting' || appState === 'paused') && (
-        <button onClick={onTogglePause}>{appState === 'paused' ? 'Resume' : 'Pause'}</button>
-      )}
+    <section data-component="InterventionBar" data-input={inputText.length} style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+      <input 
+        type="text" 
+        value={inputText}
+        onChange={(e) => setInputText(e.target.value)}
+        placeholder={activeTarget ? `Ask ${activeTarget}...` : "Speak to all emotions..."} 
+        style={{ flex: 1, padding: '10px', border: '1px solid var(--border-default)', borderRadius: '6px' }}
+        onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+      />
+      <button 
+        onClick={handleSend}
+        style={{ padding: '10px 20px', borderRadius: '6px', background: '#007aff', color: 'white', border: 'none', cursor: 'pointer' }}
+      >
+        Speak
+      </button>
+      <button 
+        onClick={onTogglePause}
+        style={{ padding: '10px 20px', borderRadius: '6px', background: '#e5e5ea', color: '#1d1d1f', border: 'none', cursor: 'pointer' }}
+      >
+        {appState === 'paused' ? 'Resume' : 'Pause'}
+      </button>
     </section>
   );
 }

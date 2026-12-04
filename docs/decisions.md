@@ -2,6 +2,17 @@
 
 This log separates proposals from settled implementation facts. The seven decisions below come from the interface design's open-decision section; where the project board gives a proposal, that proposal is recorded. Revisit these as research and implementation progress. None of the proposals below should be mistaken for a clinical or safety approval.
 
+## Settled with the spec v2 rewrite (2026-12-03)
+
+- **Dynamic multi-agent conversation replaces staged rounds.** A director chooses the next speaker, target, and action. Each emotion speaks with its own prompt (`src/shared/agents.ts`, `PROMPT_VERSION` 2.0.0). Fixed rounds, the round limit, manual Next, and personal voice samples are gone.
+- **No up-front personalization.** All five emotions are always present. Personalization happens during the conversation, through endorsed and rejected interpretations and the user's added context.
+- **Conversation rules live in the engine, not only in prompts.** First question, consecutive-speaker limit, repetition handling, discarding unseen lines, and the Reflect offer are applied to every decision, so they hold for any provider.
+- **Offline fallback.** When the model director fails, the rule-based mock director decides that line. The web demo uses the mock only.
+- **Research consent per session.** Nothing is written to disk without the participant's checkbox. Logs export as JSON Lines from the researcher panel.
+- **Artwork.** The cover and room use the project's own pixel art in a peach, pink, and lavender palette. No film characters or imagery are used (see decision 2).
+
+Decisions 3 (neutral scene cards), 4 (automatic advance) and 7 (user name in prompts) below are no longer relevant: the scene calibration step and the display name were removed, and the conversation always advances on its own, with Pause available.
+
 ## Open decisions
 
 ### 1. Joy and Disgust evidence gaps
@@ -30,9 +41,9 @@ This log separates proposals from settled implementation facts. The seven decisi
 
 ### 5. Language-model provider
 
-**Proposal:** Keep a provider abstraction, use the latest Claude model as the default, and leave room for a swappable local model. This remains flagged, not blocking.
+**Proposal:** Keep a provider abstraction, use OpenAI as the hosted model provider, and leave room for a swappable local model.
 
-**Status:** Open. The code has a provider interface, Claude and mock implementations, and selection logic. Claude is selected when an API key is available; otherwise the mock runs. The local option currently falls back to mock. This proposal concerns the provider direction, not a final privacy decision.
+**Status:** Open. The code has a provider interface, OpenAI and mock implementations, and selection logic. OpenAI is selected when `OPENAI_API_KEY` is available; otherwise the mock runs. The local option currently falls back to mock. OpenAI API use requires separate API billing and sends request text to OpenAI; this is not covered by a ChatGPT subscription.
 
 ### 6. Crisis detection and support content
 

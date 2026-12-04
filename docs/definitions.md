@@ -2,12 +2,9 @@
 
 `src/shared/emotion-definitions.ts` is the source of truth for the fixed emotion-definition layer. This document explains its structure and summarizes its scope; it does not replace or amend the module's claims. Current definition version: **1.2.0**.
 
-## Two distinct layers
+## Role since prompt v2
 
-- **Fixed definition:** versioned claims about an emotion family, appraisals, judgment tendencies, function, and related emotions. Claims are tied to sources and evidence tiers. Missing evidence is represented as `null` and described in `evidenceGaps`; `null` means “not established here,” not neutral.
-- **Personal voice:** the user's short text for an emotion in a neutral calibration scene. It may influence wording, tone, and length, but cannot alter the fixed definition. The definition takes precedence if the two conflict.
-
-`buildSystemPrompt()` adds the fixed definition first, omits null appraisal and tendency claims, adds safety rules, and appends a personal voice only as a style example. It does not include the researcher-facing evidence gaps in the prompt.
+Since the spec v2 rewrite, agents are prompted from `src/shared/agents.ts`. Each agent gets the shared prompt plus its own appraisal-focus prompt (spec §7). The definition records here are no longer turned into prompts, and the personal-voice layer and `buildSystemPrompt()` have been removed. The records remain the evidence reference behind each agent's appraisal focus, and `assertNoWeakClaims()` still guards them in tests. Missing evidence is still `null` and is listed in `evidenceGaps`.
 
 ## Schema and guardrails
 

@@ -1,17 +1,18 @@
-import { ClaudeProvider } from './claude';
+import { OpenAIProvider } from './openai';
 import { MockProvider } from './mock';
 import type { Provider } from './provider';
 
 /**
- * OUTSIDE_IN_PROVIDER = claude | mock | local. Default: claude when ANTHROPIC_API_KEY is set, else mock.
- * 'local' is the seam for a local model (open decision); until it exists it falls back to mock.
+ * OUTSIDE_IN_PROVIDER = openai | mock | local. Default: OpenAI when OPENAI_API_KEY is set, else mock.
+ * 'local' is not implemented yet and continues to use the deterministic mock.
  */
 export function selectProvider(env: NodeJS.ProcessEnv = process.env): { provider: Provider; note: string | null } {
-  const key = env.ANTHROPIC_API_KEY;
-  const wanted = env.OUTSIDE_IN_PROVIDER ?? (key ? 'claude' : 'mock');
-  if (wanted === 'claude' && key) return { provider: new ClaudeProvider(key), note: null };
-  if (wanted === 'claude') return { provider: new MockProvider(), note: 'claude requested but ANTHROPIC_API_KEY is not set; using mock' };
+  const key = env.OPENAI_API_KEY;
+  const wanted = env.OUTSIDE_IN_PROVIDER ?? (key ? 'openai' : 'mock');
+  if (wanted === 'openai' && key) return { provider: new OpenAIProvider(key), note: null };
+  if (wanted === 'openai') return { provider: new MockProvider(), note: 'openai requested but OPENAI_API_KEY is not set; using mock' };
   if (wanted === 'local') return { provider: new MockProvider(), note: 'local provider not built yet; using mock' };
+  if (wanted !== 'mock') return { provider: new MockProvider(), note: `unknown provider "${wanted}"; using mock` };
   return { provider: new MockProvider(), note: null };
 }
 

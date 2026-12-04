@@ -1,10 +1,6 @@
 /* 
  * Outside In - Visual System & Design Tokens
- * 
- * Includes emotion color tokens, speech bubble component styling,
- * avatar treatments, and screen aesthetic constraints.
  */
-
 :root {
   /* Emotion Colors - Fixed per design doc. Used for fills/outlines only. */
   --color-joy: #ffca04;
@@ -16,14 +12,14 @@
   /* Typography & Base Colors */
   --text-default: #1a1a1a;
   --text-inverse: #ffffff;
-  --bg-canvas: #f4f4f5; /* Inner space aesthetic */
+  --bg-canvas: #2a2a35; /* Inner space floor aesthetic */
   --bg-card: #ffffff;
-  --border-default: #e4e4e7;
+  --border-default: #1a1a1a;
   
-  /* Radii for Munder Difflin / pill-shaped gamified aesthetic */
-  --radius-pill: 9999px;
-  --radius-card: 12px;
-  --radius-avatar: 8px; /* Pixel-art friendly rounded corners or pure square */
+  /* Radii */
+  --radius-pill: 4px;
+  --radius-card: 4px;
+  --radius-avatar: 0px; 
 
   /* Spacing */
   --space-xs: 4px;
@@ -31,97 +27,121 @@
   --space-md: 16px;
   --space-lg: 24px;
   --space-xl: 32px;
+
+  --pixel-font: 'VT323', monospace;
+}
+
+body {
+  font-family: var(--pixel-font);
+  font-size: 18px; /* Pixel fonts usually need to be a bit larger */
 }
 
 /* 
- * 1. Speech Bubble Component Styling
- * Pill-shaped, pointing to the character.
+ * 1. Speech Bubble Component Styling (Retro Game Style)
  */
 .speech-bubble {
   position: relative;
   background: var(--bg-card);
-  color: var(--text-default); /* Never use emotion color for text */
-  border: 2px solid var(--border-default);
+  color: var(--text-default);
+  border: 3px solid var(--border-default);
   border-radius: var(--radius-pill);
-  padding: var(--space-sm) var(--space-md);
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  max-width: 250px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s ease-out;
+  padding: 6px 12px;
+  font-family: var(--pixel-font);
+  font-size: 18px;
+  max-width: 200px;
+  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.2);
+  transition: opacity 0.2s ease-out;
+  /* Pixel art hard corners */
+  image-rendering: pixelated;
 }
 
-/* Emotion specific bubble outlines */
-.speech-bubble[data-emotion="joy"] { border-color: var(--color-joy); }
-.speech-bubble[data-emotion="sadness"] { border-color: var(--color-sadness); }
-.speech-bubble[data-emotion="fear"] { border-color: var(--color-fear); }
-.speech-bubble[data-emotion="disgust"] { border-color: var(--color-disgust); }
-.speech-bubble[data-emotion="anger"] { border-color: var(--color-anger); }
+/* The pixel art 'tail' pointing down to the character */
+.speech-bubble::after, .speech-bubble::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 20px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+.speech-bubble::before {
+  border-width: 8px 8px 0 0;
+  border-color: var(--border-default) transparent transparent transparent;
+  left: 17px;
+}
+.speech-bubble::after {
+  border-width: 5px 5px 0 0;
+  border-color: var(--bg-card) transparent transparent transparent;
+  left: 19px;
+  top: 100%;
+}
+
+/* Emotion specific bubble styling (subtle tint or top border to differentiate) */
+.speech-bubble[data-emotion="joy"] { border-top: 4px solid var(--color-joy); }
+.speech-bubble[data-emotion="sadness"] { border-top: 4px solid var(--color-sadness); }
+.speech-bubble[data-emotion="fear"] { border-top: 4px solid var(--color-fear); }
+.speech-bubble[data-emotion="disgust"] { border-top: 4px solid var(--color-disgust); }
+.speech-bubble[data-emotion="anger"] { border-top: 4px solid var(--color-anger); }
+
 
 /* 
- * 2. Avatar Treatment 
- * Pixel style portraits with emotion color outlines
+ * 2. Avatar & Label Treatment 
  */
 .avatar-outline {
   display: inline-block;
   border-radius: var(--radius-avatar);
-  border: 3px solid var(--border-default);
-  background-color: var(--bg-card);
+  background-color: transparent;
   overflow: hidden;
-  /* Pixel art rendering */
   image-rendering: pixelated;
 }
 
-.avatar-outline[data-emotion="joy"] { border-color: var(--color-joy); }
-.avatar-outline[data-emotion="sadness"] { border-color: var(--color-sadness); }
-.avatar-outline[data-emotion="fear"] { border-color: var(--color-fear); }
-.avatar-outline[data-emotion="disgust"] { border-color: var(--color-disgust); }
-.avatar-outline[data-emotion="anger"] { border-color: var(--color-anger); }
-
 /* 
- * 3. Dialogue Log Labels & Cards 
+ * 3. Dialogue Log Labels & Cards (Pixel Retro UI)
  */
 .dialogue-log-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: normal;
   text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border: 2px solid var(--border-default);
+  background: white;
   color: var(--text-default);
-  /* Use emotion color as a subtle background or left-border to maintain text contrast */
-  border-left: 4px solid var(--border-default);
+  display: inline-block;
+  margin-bottom: 4px;
 }
-.dialogue-log-label[data-emotion="joy"] { border-left-color: var(--color-joy); }
-.dialogue-log-label[data-emotion="sadness"] { border-left-color: var(--color-sadness); }
-.dialogue-log-label[data-emotion="fear"] { border-left-color: var(--color-fear); }
-.dialogue-log-label[data-emotion="disgust"] { border-left-color: var(--color-disgust); }
-.dialogue-log-label[data-emotion="anger"] { border-left-color: var(--color-anger); }
+.dialogue-log-label[data-emotion="joy"] { border-color: var(--color-joy); }
+.dialogue-log-label[data-emotion="sadness"] { border-color: var(--color-sadness); }
+.dialogue-log-label[data-emotion="fear"] { border-color: var(--color-fear); }
+.dialogue-log-label[data-emotion="disgust"] { border-color: var(--color-disgust); }
+.dialogue-log-label[data-emotion="anger"] { border-color: var(--color-anger); }
 
 .card-top-line {
-  border-top: 4px solid var(--border-default);
-  border-radius: var(--radius-card);
+  border: 2px solid var(--border-default);
   background: var(--bg-card);
   padding: var(--space-md);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  margin-bottom: 12px;
+  box-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+  font-family: var(--pixel-font);
+  font-size: 18px;
 }
-.card-top-line[data-emotion="joy"] { border-top-color: var(--color-joy); }
-.card-top-line[data-emotion="sadness"] { border-top-color: var(--color-sadness); }
-.card-top-line[data-emotion="fear"] { border-top-color: var(--color-fear); }
-.card-top-line[data-emotion="disgust"] { border-top-color: var(--color-disgust); }
-.card-top-line[data-emotion="anger"] { border-top-color: var(--color-anger); }
+.card-top-line[data-emotion="joy"] { border-left: 6px solid var(--color-joy); }
+.card-top-line[data-emotion="sadness"] { border-left: 6px solid var(--color-sadness); }
+.card-top-line[data-emotion="fear"] { border-left: 6px solid var(--color-fear); }
+.card-top-line[data-emotion="disgust"] { border-left: 6px solid var(--color-disgust); }
+.card-top-line[data-emotion="anger"] { border-left: 6px solid var(--color-anger); }
 
 /* 
  * 4. Screen Aesthetics: Onboarding & Inner Space
  */
-
-/* Onboarding (Character Setup & Emotion Selection) modeled on Munder Difflin */
 .onboarding-screen {
   display: grid;
   grid-template-columns: 1fr 300px;
   gap: var(--space-xl);
   padding: var(--space-xl);
-  background: var(--bg-canvas);
+  background: #e2dfd5; /* retro beige background */
   min-height: 100vh;
+  font-family: var(--pixel-font);
 }
 
 .onboarding-grid {
@@ -150,17 +170,18 @@
 .inner-space-canvas {
   width: 100%;
   height: 60vh;
-  background-color: #16162a;
-  background-image: url('../assets/inner-space-bg.png');
+  background-color: #2a2a35;
+  background-image: url('../assets/inner-space-bg.svg');
   background-size: cover;
-  background-position: center;
+  background-position: center bottom;
   background-repeat: no-repeat;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--border-default);
+  border: 4px solid #1a1a1a;
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.5);
+  box-shadow: 4px 4px 0px rgba(0,0,0,0.15);
+  image-rendering: pixelated;
 }
+
 
 /* Glowing pseudo-element for central event focus */
 .inner-space-canvas::before {

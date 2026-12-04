@@ -1,47 +1,58 @@
 # Outside In
 
-Outside In is an Electron desktop app for self-distanced reflection. Five emotion perspectives—Joy, Sadness, Fear, Disgust, and Anger—respond to an event the user writes about in one shared inner space. The app is a reflection aid, not a diagnosis or treatment tool.
+Outside In is a multi-agent system for self-distanced emotional reflection. You describe an experience, and five personified emotions (Joy, Sadness, Anger, Disgust, and Fear) talk about it with each other in a shared inner world. You can listen, step in with **Wait!**, answer their questions, ask any emotion directly, and accept or reject their readings. Then you reflect in your own words.
 
-## Project status
-
-The repository contains an Electron, TypeScript, and React app with a wired reaction engine, provider seam, conditions, local JSON Lines logging, state model, and initial screen components and visual assets. The onboarding and researcher interfaces remain stubs. The current safety check recognizes only a literal test marker; it is not a real crisis detector. Do not use this build as a crisis detector or as a finished reflection tool.
+It is a reflection aid. It does not diagnose, score, treat, or give advice.
 
 ## Run locally
 
-Requires Node.js and npm. From this directory:
+Requires Node.js and npm.
 
 ```sh
 npm install
-npm run dev
+npm run dev          # Electron app
+npm run web:dev      # same app in the browser (offline mock only)
 ```
 
-Useful checks:
+Checks:
 
 ```sh
-npm test
+npm test             # unit tests, including the spec §11 demo scenario
 npm run typecheck
 npm run build
-npm run smoke
+npm run smoke        # drives the real window end to end
 ```
 
-The Claude provider requires `ANTHROPIC_API_KEY` in the main-process environment. Without it, provider selection uses the offline mock. Do not put keys in renderer code or commit them.
+`OUTSIDE_IN_SCREENSHOTS=<dir> npm run smoke` also saves a PNG of each screen.
+
+## Models
+
+- **OpenAI**: set `OPENAI_API_KEY` in the main-process environment. The default model is `gpt-4o-mini`; `OUTSIDE_IN_MODEL` overrides it. API use is billed separately from a ChatGPT subscription, and request text is sent to OpenAI.
+- **Mock**: used when no key is set (or with `OUTSIDE_IN_PROVIDER=mock`). It is deterministic and offline, in English and Korean, and plays the demo scenario. The web build always uses it.
+
+Keys stay in the main process. Never put them in renderer code or commit them.
+
+## How it works
+
+Each line is one director decision (who speaks, to whom, whether it shares, responds, asks, or pauses, and which emotions are relevant) followed by one line from that emotion, written with its own system prompt. The engine applies the conversation rules to every decision: 1 to 3 emotions at the start, a first question after three lines, no emotion more than three lines in a row, repetition turned into a question, unseen lines discarded when the user steps in, rejected readings withdrawn, and Reflect offered once the event has been explored. See [docs/architecture.md](docs/architecture.md).
+
+| Where | What |
+| --- | --- |
+| `src/shared/agents.ts` | Agent prompts (shared and individual), director prompt, `PROMPT_VERSION` |
+| `src/main/orchestrator.ts` | Conversation engine and rules |
+| `src/main/llm/` | OpenAI provider, offline mock, provider selection |
+| `src/renderer/src/` | Screens, conversation loop, Pixi canvas |
+| `src/web/` | In-browser backend for the web demo |
+
+## Research use
+
+- Logs: JSON Lines, one file per session, in `<userData>/logs` (or `OUTSIDE_IN_LOG_DIR`). A log is written **only** when the participant ticks the consent box. The researcher panel exports it.
+- Conditions: `<userData>/conditions.json` (or `OUTSIDE_IN_CONDITIONS`), created with defaults. The fields are `allowedEmotions`, `maxInitialActive`, `maxActive`, `firstQuestionAfter`, `maxAgentTurnsWithoutUser`, `suggestReflectionAfter`, and `maxConsecutiveTurns`. Unknown or invalid fields stop the app.
+- Safety: the crisis check is a **stub** that only reacts to the test marker `#crisis-test`. It is not a real detector.
 
 ## Documentation
 
-- [Architecture and implementation status](docs/architecture.md)
-- [Emotion definitions and evidence](docs/definitions.md)
+- [Architecture](docs/architecture.md)
 - [Decision log](docs/decisions.md)
-- `design/flow-spec.md` — screen flow and state-machine proposal
-- `design/component-map.md` — component contract
-- `design/design-system.css` — visual tokens and styles
-
-## Source of truth
-
-`src/shared/emotion-definitions.ts` is authoritative for the fixed emotion claims and prompt construction. Do not rewrite or personalize its claims in other layers. `src/shared/state.ts` is authoritative for the runtime state types and transitions. The design specification is maintained separately from implementation; this README and the architecture document call out where the two differ.
-
-## Reaction engine (main process)
-
-- Provider: `OUTSIDE_IN_PROVIDER=claude|mock|local`. Default is Claude (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set in main's environment, otherwise a deterministic mock. `local` is a placeholder seam that falls back to the mock.
-- Research log: JSONL, one file per session, in `<userData>/logs` (or `OUTSIDE_IN_LOG_DIR`).
-- Conditions: `<userData>/conditions.json` (or `OUTSIDE_IN_CONDITIONS`), written with defaults if missing; unknown or mistyped fields stop the app.
-- Crisis check: stub detector that only flags the test marker `#crisis-test` (detection method is an open decision).
+- [Emotion definitions and evidence](docs/definitions.md)
+- `design/flow-spec.md`, `design/component-map.md`

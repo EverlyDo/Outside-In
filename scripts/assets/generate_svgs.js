@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const outDir = '/Users/everly/Documents/[Practice]Proj/InsideOut/outside-in/assets';
+const outDir = path.join(__dirname, '../../assets');
 
 const colors = {
     Joy: '#ffca04',

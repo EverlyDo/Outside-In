@@ -1,86 +1,105 @@
 # Architecture and implementation status
 
-This document tracks the intended product architecture and what the current scaffold actually does. The interface design is a product specification, not proof that a feature is implemented. Update the status notes as integration work lands.
+Outside In is an Electron desktop app (TypeScript, React, Pixi.js) with a browser build of the same app for demos. The user describes an experience. Five emotion agents (Joy, Sadness, Anger, Disgust, Fear) talk about it with each other in a shared inner world. The user watches, steps in, answers the emotions' questions, and accepts or rejects their readings, then writes a reflection in their own words. The app helps a person see how emotions may shape their interpretation of an event. It does not diagnose, score, treat, or advise.
 
-## Product shape
+This document follows the System Specification (v2, "Outside In — System Specification") and records where the code stands.
 
-Outside In is an Electron desktop app built with TypeScript and React, with Pixi.js intended for the shared inner-space canvas. The user selects at least two emotion perspectives, writes a recent event, watches staged reactions, may intervene, and completes a short distancing reflection. Its purpose is to help a person see an interpretation as one perspective among several; it does not diagnose, score, treat, or prescribe.
+## Design principles
 
-Six principles govern the design:
-
-1. Present perspectives, not diagnoses or advice.
-2. Keep the evidence-based definition fixed; personalization may change voice only.
-3. Slow reactions into user-paced moments; manual advance is the default.
-4. Make each reaction traceable to a definition item and version in researcher mode.
-5. Keep screen structure identical across research conditions.
-6. Give a crisis signal priority over all other activity.
+- **Externalization**: inner reactions become a conversation you can watch.
+- **Exploration**: the user can question, correct, or reject any emotion's reading.
+- **Self-distancing**: the user watches from outside the conversation.
+- **Personalization**: readings adapt during the conversation. There is no up-front voice setup.
+- **Relevance is not intensity.** Where an emotion stands shows how relevant it is to the conversation, never how strongly the user feels it.
 
 ## Process boundaries
 
-| Layer | Responsibility | Current implementation |
-| --- | --- | --- |
-| Electron main (`src/main/`) | Own provider credentials, model calls, conditions, safety checks, and research files. | `index.ts` checks the definition invariant, loads conditions, selects a provider, constructs the engine/logger, and registers the session, reaction, safety, and research-condition IPC handlers. |
-| Preload (`src/preload/`) | Expose a narrow typed bridge; do not expose Node.js to the renderer. | Context isolation is on and Node integration is off. The bridge exposes the typed API in `src/shared/ipc.ts`. |
-| Shared (`src/shared/`) | Types and logic shared across processes. | Contains authoritative definitions, state transitions, IPC types, and movement configuration. |
-| Renderer (`src/renderer/`) | Draw screens and collect user input; no direct key, model, or file access. | React screens, store, avatar references, and visual assets call the main-process API. Onboarding and researcher panel remain explicitly stubbed; other components provide the initial interface rather than a finished product. |
-
-The main process should remain the only layer that handles provider keys and local research files. Keep UI components on the typed preload bridge rather than importing Node or provider modules.
+| Layer | Responsibility |
+| --- | --- |
+| Main (`src/main/`) | Owns provider keys, model calls, the orchestrator, conditions, the safety check, and research logs. |
+| Preload (`src/preload/`) | Exposes the typed `OutsideInApi` (`src/shared/ipc.ts`) as `window.outsideIn`. Context isolation is on and Node integration is off. |
+| Shared (`src/shared/`) | Agent prompts (`agents.ts`), state types (`state.ts`), the IPC contract, and the evidence-backed definition records. |
+| Renderer (`src/renderer/`) | Screens, the conversation loop, and the Pixi canvas. It has no access to keys, models, or files. |
+| Web (`src/web/`) | Runs the same orchestrator in the browser with the offline mock, behind the same API. |
 
 ## User flow
 
-1. **Character and emotions:** choose a display name and avatar, then select at least two emotions. All five are selected by default in the design.
-2. **Personal voice:** write an optional short voice sample for each selected emotion against a neutral scene; preview and edit it. Empty samples use the default voice.
-3. **Event input:** write what happened, rather than an interpretation.
-4. **Reaction:** selected emotions respond in staged moments in the shared space and dialogue log.
-5. **Intervention:** ask one emotion, speak to all, or pause and review.
-6. **Distancing reflection:** review a viewpoint summary, rewrite the event in the third person, and optionally save a line to keep.
+1. **Cover**: title screen.
+2. **Enter the inner world**: choose an avatar, meet the five emotions, and give optional research consent. All five emotions are always present, and the user does not pick emotions or write voice samples.
+3. **Describe an event**: one free-text box, "What's on your mind?"
+4. **Simulation → Exploration**: 1 to 3 relevant emotions start talking. Others observe and join when the conversation gives them a cue.
+5. **Interaction** (any time):
+   - **Wait!** pauses the dialogue and adds context. Generated lines the user has not seen yet are discarded.
+   - **Ask an Emotion** works for any emotion, including observers. Click a character or a roster card.
+   - **Reply / Skip / Continue listening** answers an emotion's question.
+   - **Pause / Resume**.
+   - **Reaction feedback** on any line: *That's how I feel / Not quite / I hadn't thought of that / That's not how I feel*.
+6. **Reflect**: shows the original event and, on request, the conversation. Three questions are answered in the user's own words, and no AI interpretation is shown first. The screen offers Back to Conversation, Save Reflection, and End Session.
+7. **End**: shows a summary, optionally downloads the log, and can start a new session.
 
-The first two steps are onboarding; event, reaction, intervention, and reflection repeat for each round. The design sets a default limit of three rounds.
+## Conversation orchestration (`src/main/orchestrator.ts`)
 
-## State model
+Each line takes two model calls:
 
-`src/shared/state.ts` is authoritative for the application model. A `Session` holds conditions, participant identity, character display fields, selected emotions, voice samples, and rounds. A `Round` holds an event, utterances, interventions, and reflection. An `Utterance` holds its speaker and text, plus optional definition provenance, timestamp, model, prompt hash, and reply link. An `Intervention` records asking one emotion, speaking to all, pausing, or resuming.
+1. **Director** (`directorSystemPrompt()` in `agents.ts`) returns `{ activeEmotions, speaker, target, action, intent, awaitUserResponse, endorsed, rejected, openQuestions, resolvedQuestions, suggestReflection, reason }`. `action` is one of `share | respond | ask | pause`.
+2. **Speaker**: the chosen emotion writes the line with `SHARED_PROMPT` plus its individual prompt (spec §7), given the rendered `SharedContext` and the director's one-sentence intent.
 
-The five states are `waiting`, `reacting`, `paused`, `reflection`, and `safety`. Crisis detection can enter `safety` from any state. Closing safety returns to the previous state except that a reaction is restored as `paused`, requiring the user to resume deliberately. Unknown transitions leave the state unchanged.
+The engine then applies the §6.3 rules to every decision, whether it came from an LLM or the mock (`enforce()`):
 
-## Reaction and provider path
+| Rule | Implementation |
+| --- | --- |
+| Session start: 1 to 3 active emotions | `maxInitialActive` (default 3); `maxActive` later (default 4) |
+| First question after 2 to 3 lines | `firstQuestionAfter` (default 3) forces `action: ask` |
+| Long run without the user | `maxAgentTurnsWithoutUser` (default 6) forces a question |
+| No emotion more than N lines in a row | `maxConsecutiveTurns` (default 3) |
+| User steps in | the epoch is bumped, so a line still being generated is dropped; unseen lines after `lastShownId` are removed (`turns_discarded`) |
+| User rejects a reading | the reading is added to `rejectedInterpretations`; that emotion acknowledges it and steps back |
+| Similar line repeated | the line is regenerated as a question, or as a pause if a question is not allowed (`similarity() ≥ 0.6`) |
+| Enough exploration | Reflect is offered once (`suggestReflectionAfter`, default 10, and at least one user input) |
+| Director call fails | the rule-based mock director takes over for that line (`director_error` is logged) |
 
-The engine in `src/main/engine.ts` is intended to:
+The shared context (spec §6.1) is `originalEvent`, `conversationHistory`, `userProvidedContext`, `endorsedInterpretations`, `rejectedInterpretations`, `unresolvedQuestions`, `activeEmotions`, and `sessionPhase`.
 
-- Validate session conditions and text before use.
-- Build each reaction prompt with `buildSystemPrompt` from the fixed definition and, when enabled, a personal voice sample.
-- Ask the selected provider for a short response and its most relevant definition-item path.
-- Stage reactions in moments (up to three emotions per moment), stagger bubble timing, and optionally link a reaction to an earlier line.
-- Track whether each selected emotion has spoken at least once; a round is complete when all have.
-- Record model, definition version, prompt hash, reaction, intervention, reflection, errors, and safety events through the JSON Lines logger.
+### Providers (`src/main/llm/`)
 
-`src/main/llm/` defines a provider seam, a Claude implementation, and a deterministic offline mock. Provider selection currently chooses Claude only when `ANTHROPIC_API_KEY` is available; otherwise it uses the mock. A requested local provider currently falls back to the mock. The engine, provider, and logger are wired through the main-process IPC API and called by the renderer; the screen experience remains incomplete.
+- `openai.ts` uses strict JSON-schema responses for both calls. The model is `gpt-4o-mini` unless `OUTSIDE_IN_MODEL` is set.
+- `mock.ts` is a deterministic offline director and line banks in English and Korean. Cue words decide relevance, and endorsements and rejections are read only from the user's own sentences. The lines are tuned so the spec §11 demo scenario plays out offline.
+- `index.ts` selects OpenAI when `OPENAI_API_KEY` is set, and the mock otherwise.
 
-## Safety and privacy
+## Renderer loop (`src/renderer/src/App.tsx`)
 
-The design requires a safety check at every user-text entry and model-text exit, immediate stop on a signal, and a high-priority support overlay. The safety method and support content remain open decisions.
+The renderer shows one line at a time for a reading time based on its length (`readingMs`), and generates the next line meanwhile. When the user steps in, it bumps a token so a late result is ignored and clears the prefetched line. The orchestrator discards that line on its side as well. The canvas state of each emotion (spec §4.2) comes from what is on stage (`agentStates`):
 
-**Current limitation:** `src/main/safety.ts` recognizes only a literal test marker (`#crisis-test`). It is wired into the main-process check and can exercise the safety path, but it is not a real crisis detector. Do not describe or use the current build as providing crisis detection.
+Each emotion keeps its own lane in an upper band of the room (cover order: Anger, Disgust, Joy, Fear, Sadness) and roams slowly around it, so nobody crosses the room. State shows as depth:
 
-The engine writes session events to per-session JSON Lines files in the local user-data folder by default, and stores participant IDs separately from display names. The design calls for a confirmation before export and event text excluded from research exports unless separately selected. Export and those privacy controls are not yet integrated. The current engine logs event text locally, so an export opt-in must not be confused with whether event text is in the local session log.
+| State | Position |
+| --- | --- |
+| observing | back of its lane, dimmed |
+| listening | a little ahead, leaning toward the speaker |
+| speaking | front of the band, a step toward the centre, with a bubble |
+| asking / responding | comes down to stand beside the user |
+
+All emotions are the same size; the user's avatar is 1.25× larger. Pacing: each line stays up for 5 to 14 seconds depending on length (slower per character in Korean), with a 1.6-second pause between lines. The conversation starts only after the user presses *Start listening* on the guide card, and the guide can be reopened with *? Guide*.
+
+Positions are given in background-image pixels (`roomGeometry`), so emotions stay on the room's floor at any window size.
+
+## Research data (spec §9)
+
+With the participant's consent (a checkbox on the welcome screen), every event is written to `<userData>/logs/session-<id>.jsonl` (or `OUTSIDE_IN_LOG_DIR`). The log records `session_start` (conditions, prompt version, provider), `event`, `agent_turn` (message, full director decision, constraints, active emotions, system-prompt hash), `activation_change`, `user_intervention`, `user_answer`, `question_skipped`, `ask_emotion`, `feedback`, `turns_discarded`, `repetition_detected`, `pause`/`resume`, `reflection_suggested`, `reflection_opened`/`closed`, `reflection`, `session_end`, `crisis_detected`, and `safety_closed`. Without consent nothing is written. The researcher panel exports the log as a `.jsonl` download.
+
+## Safety
+
+`src/main/safety.ts` checks text at every entry and exit point (event, intervention, answer, ask, reflection, agent line). **It recognizes only the test marker `#crisis-test`; it is not a real crisis detector.** A signal stops the conversation and shows the support overlay. Closing the overlay leaves the conversation paused.
 
 ## Repository map
 
-- `src/main/index.ts` — Electron startup, window configuration, startup definition invariant, and currently registered IPC handlers.
-- `src/main/engine.ts` — reaction/session orchestration draft.
-- `src/main/llm/` — provider interface, Claude provider, mock provider, and provider selection.
-- `src/main/safety.ts` — test-only marker detector draft.
-- `src/main/conditions.ts` — researcher-condition defaults and validation.
-- `src/main/logger.ts` — append-only, per-session JSON Lines logger.
-- `src/preload/index.ts` — currently exposed renderer bridge.
-- `src/shared/state.ts` — authoritative state types, defaults, and pure transition function.
-- `src/shared/ipc.ts` — typed IPC and API contract.
-- `src/shared/emotion-definitions.ts` — fixed emotion-definition source of truth.
-- `src/shared/movement-profiles.ts` — presentation-only movement settings.
-- `src/renderer/src/components/` — onboarding, canvas, composer, dialogue, interventions, reflection, safety, and researcher UI.
-- `design/` — flow specification, component map, mockup, and design tokens.
-- `assets/` — original emotion avatar artwork.
-
-## Design and implementation sources
-
-The interface and research requirements come from the Outside In Interface Design specification. `design/flow-spec.md` and `design/component-map.md` are useful implementation aids but do not supersede `src/shared/state.ts` for runtime types and transitions. See [decisions.md](decisions.md) for open choices and [definitions.md](definitions.md) for the fixed emotion layer.
+- `src/shared/agents.ts`: agent profiles, shared and individual prompts, director prompt, contextual questions, and `PROMPT_VERSION`
+- `src/shared/state.ts`: `Message`, `SharedContext`, `Session`, `Conditions`, `Reflection`, and `AgentState`
+- `src/shared/ipc.ts`: the `OutsideInApi` contract
+- `src/shared/emotion-definitions.ts`: evidence-backed definition records (research reference)
+- `src/main/orchestrator.ts`: conversation engine and rules
+- `src/main/llm/`: provider seam, OpenAI provider, and mock
+- `src/main/conditions.ts`: researcher conditions file, validated strictly
+- `src/main/smoke.ts`: end-to-end check of the real window (`npm run smoke`); `OUTSIDE_IN_SCREENSHOTS=<dir>` saves a PNG per screen
+- `src/renderer/src/components/`: Cover, Welcome, Event, InnerSpaceCanvas, Conversation (roster, question card, composer, history, reaction menu), Reflection, End, Safety, and Researcher
+- `src/renderer/src/styles.css`: app styles (cover palette, game-style labels)

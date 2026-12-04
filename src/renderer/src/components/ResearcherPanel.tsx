@@ -1,74 +1,55 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { AppInfo } from '@shared/ipc';
 import type { Session } from '@shared/state';
 
 export interface ResearcherPanelProps {
-  session: Session;
-  onUpdateCondition: <K extends keyof Session>(key: K, value: Session[K]) => void;
+  info: AppInfo | null;
+  session: Session | null;
+  showReasons: boolean;
+  onToggleReasons: (v: boolean) => void;
   onExportLog: () => void;
+  /** Sit in the conversation top bar (panel drops down) instead of the bottom-right corner. */
+  inline?: boolean;
 }
 
-export function ResearcherPanel({ session, onUpdateCondition, onExportLog }: ResearcherPanelProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [info, setInfo] = useState<AppInfo | null>(null);
-  
-  useEffect(() => {
-    if (isOpen) window.outsideIn.getAppInfo().then(setInfo);
-  }, [isOpen]);
-  
+/** Out of the participant's way: provider, prompt version, conditions, director notes, log export. */
+export function ResearcherPanel({ info, session, showReasons, onToggleReasons, onExportLog, inline = false }: ResearcherPanelProps) {
+  const [open, setOpen] = useState(false);
   return (
-    <section data-component="ResearcherPanel" style={{ position: 'fixed', top: '10px', right: '10px', zIndex: 100 }}>
-      <button 
-        onClick={() => setIsOpen(!isOpen)}
-        style={{ padding: '8px 12px', borderRadius: '6px', background: '#333', color: 'white', border: 'none', cursor: 'pointer', fontSize: '12px', float: 'right' }}
-      >
-        {isOpen ? 'Close Settings' : 'Researcher Mode'}
-      </button>
-      
-      {isOpen && (
-        <div style={{ clear: 'both', background: 'white', border: '1px solid var(--border-default)', padding: '20px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', marginTop: '40px', width: '300px' }}>
-          <h3 style={{ marginTop: 0, fontSize: '16px' }}>Researcher Settings</h3>
-          <p style={{ fontSize: '12px', color: '#666' }}>
-            Definitions v{info?.definitionVersion ?? '…'} · weak claims: {info ? info.weakClaims.length : '…'}
-          </p>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input 
-                type="checkbox" 
-                checked={session.showEvidenceChips}
-                onChange={(e) => onUpdateCondition('showEvidenceChips', e.target.checked)}
-              />
-              Show Evidence Chips
-            </label>
-            
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input 
-                type="checkbox" 
-                checked={session.autoAdvance}
-                onChange={(e) => onUpdateCondition('autoAdvance', e.target.checked)}
-              />
-              Auto Advance
-            </label>
-            
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input 
-                type="checkbox" 
-                checked={session.personalizationEnabled}
-                onChange={(e) => onUpdateCondition('personalizationEnabled', e.target.checked)}
-              />
-              Personalization Enabled
-            </label>
-            
-            <button 
-              onClick={onExportLog}
-              style={{ marginTop: '10px', padding: '8px', borderRadius: '4px', background: '#e5e5ea', border: 'none', cursor: 'pointer' }}
-            >
-              Export Logs
-            </button>
-          </div>
+    <section data-component="ResearcherPanel" className={`researcher${inline ? ' inline' : ''}`}>
+      {open && (
+        <div className="panel">
+          <strong>Session info</strong>
+          <dl>
+            <dt>Provider</dt>
+            <dd>{info ? `${info.provider} · ${info.model}` : '…'}</dd>
+            <dt>Prompts</dt>
+            <dd>v{info?.promptVersion ?? '…'}</dd>
+            <dt>Consent</dt>
+            <dd>{session ? (session.researchConsent ? 'logging on' : 'not saved') : '—'}</dd>
+            {info?.conditions && (
+              <>
+                <dt>Start</dt>
+                <dd>≤{info.conditions.maxInitialActive} active, first question after {info.conditions.firstQuestionAfter}</dd>
+                <dt>Reflect</dt>
+                <dd>offered after {info.conditions.suggestReflectionAfter} lines</dd>
+              </>
+            )}
+            {info?.providerNote && (
+              <>
+                <dt>Note</dt>
+                <dd>{info.providerNote}</dd>
+              </>
+            )}
+          </dl>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={showReasons} onChange={(e) => onToggleReasons(e.target.checked)} />
+            Show director reasons in the history
+          </label>
+          <button className="btn btn-small" disabled={!session?.researchConsent} onClick={onExportLog}>Export log (.jsonl)</button>
         </div>
       )}
+      <button className="btn btn-small" style={{ opacity: 0.75 }} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Session info'}</button>
     </section>
   );
 }

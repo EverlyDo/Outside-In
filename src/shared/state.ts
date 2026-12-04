@@ -1,128 +1,132 @@
 /**
- * Outside In, state model (design doc: "Architecture and state model").
- * Four records hold the state: Session, Round, Utterance, Intervention.
- * The app moves between five states; 'safety' can be entered from any of them.
+ * Outside In, runtime state model (System Specification §6).
+ * The orchestrator (main process, or the browser in the web demo) owns the live Session; the renderer gets snapshots.
  */
-import type { EmotionId, PersonalVoice } from './emotion-definitions';
-
-/**
- * Field names follow Planner's design/component-map.md "Core Types". Fields beyond that list
- * (ids, timestamps, model, systemPromptHash, ...) are what the research log needs.
- */
-
-/** Researcher conditions, set before a session starts and recorded with it. */
-export interface Conditions {
-  definitionVersion: string;
-  personalizationEnabled: boolean;
-  maxRounds: number; // default 3
-  autoAdvance: boolean; // false (manual) is the default
-  showEvidenceChips: boolean;
-  fixedNeutralSceneId: string | null;
-  allowedEmotions: EmotionId[];
-}
-
-export interface Session extends Conditions {
-  userName: string; // display only
-  userAvatar: string;
-  id: string;
-  participantId: string; // assigned separately from the chosen name
-  startedAt: string; // ISO time
-  selectedEmotions: EmotionId[];
-  voices: PersonalVoice[];
-  rounds: Round[];
-}
-
-export interface Round {
-  eventText: string;
-  utterances: Utterance[];
-  id: string;
-  index: number;
-  interventions: Intervention[];
-  reflection: Reflection | null;
-}
+import { EMOTION_IDS, type EmotionId } from './emotion-definitions';
 
 export type SpeakerId = 'user' | EmotionId;
+export type Target = 'user' | 'all' | EmotionId;
 
-export interface Utterance {
+/** What an emotion does in one line (spec §6.2). */
+export type AgentAction = 'share' | 'respond' | 'ask' | 'pause';
+/** How the user entered the conversation: Wait!, answering an emotion's question, or Ask an Emotion. */
+export type UserAction = 'intervene' | 'answer' | 'ask_emotion';
+
+export interface Message {
   id: string;
-  speakerId: SpeakerId;
+  at: string; // ISO time
+  speaker: SpeakerId;
+  target: Target;
+  action: AgentAction | UserAction;
   text: string;
-  /** Path of the definition item the line came from, e.g. "fear.appraisal.certainty". Absent for user lines. */
-  definitionItem?: string;
-  definitionVersion?: string;
-  at: string;
-  /** Reaction this line responds to, if the engine decided it refers to one. */
+  /** Message this one answers (the user line it responds to, the question it answers, ...). */
   inReplyTo: string | null;
-  model: string | null;
-  systemPromptHash: string | null;
+  /** Agent lines only: the line waits for the user before the conversation goes on. */
+  awaitUserResponse?: boolean;
+  /** Agent lines only, for the research log. */
+  model?: string;
+  systemPromptHash?: string;
+  directorReason?: string;
 }
 
-/** 'resume' is logged alongside 'pause' (design doc: pauses and resumes are logged). */
-export type InterventionKind = 'ask_one' | 'speak_all' | 'pause' | 'resume';
+export type SessionPhase = 'simulation' | 'exploration' | 'reflection';
 
-export interface Intervention {
-  kind: InterventionKind;
-  targetEmotionId?: EmotionId; // set for ask_one
-  text?: string;
-  id: string;
-  at: string;
+/** Everything the emotion agents share (spec §6.1). */
+export interface SharedContext {
+  originalEvent: string;
+  conversationHistory: Message[];
+  userProvidedContext: string[];
+  endorsedInterpretations: string[];
+  rejectedInterpretations: string[];
+  unresolvedQuestions: string[];
+  activeEmotions: EmotionId[];
+  sessionPhase: SessionPhase;
 }
 
-export interface Reflection {
-  thirdPersonSentence: string;
-  keptLine: string; // may be empty
-}
-
-// ---- 5-state machine -------------------------------------------------------
-
-export type AppState = 'waiting' | 'reacting' | 'paused' | 'safety' | 'reflection';
-
-export type AppEvent =
-  | { type: 'EVENT_SUBMITTED' }
-  | { type: 'MOMENT_DONE' }
-  | { type: 'ROUND_COMPLETE' }
-  | { type: 'PAUSE' }
-  | { type: 'RESUME' }
-  | { type: 'REFLECTION_DONE' }
-  | { type: 'CRISIS_DETECTED' }
-  | { type: 'SAFETY_CLOSED' };
-
-export interface Machine {
-  state: AppState;
-  /** State to return to when the safety overlay is closed. */
-  beforeSafety: Exclude<AppState, 'safety'> | null;
-}
-
-export const INITIAL_MACHINE: Machine = { state: 'waiting', beforeSafety: null };
-
-const TABLE: Record<Exclude<AppState, 'safety'>, Partial<Record<AppEvent['type'], AppState>>> = {
-  waiting: { EVENT_SUBMITTED: 'reacting' },
-  reacting: { PAUSE: 'paused', ROUND_COMPLETE: 'reflection', MOMENT_DONE: 'reacting' },
-  paused: { RESUME: 'reacting' },
-  reflection: { REFLECTION_DONE: 'waiting' },
+/** Reaction feedback on a single line (spec §5.4). */
+export type Reaction = 'feel' | 'not_quite' | 'new' | 'reject';
+export const REACTION_LABELS: Record<Reaction, string> = {
+  feel: "That's how I feel.",
+  not_quite: 'Not quite.',
+  new: "I hadn't thought of that.",
+  reject: "That's not how I feel.",
 };
 
-/** Pure transition. Unknown events leave the machine unchanged. Safety wins from any state. */
-export function transition(m: Machine, e: AppEvent): Machine {
-  if (e.type === 'CRISIS_DETECTED') {
-    return m.state === 'safety' ? m : { state: 'safety', beforeSafety: m.state };
-  }
-  if (m.state === 'safety') {
-    // Movement and reactions stay stopped after a crisis: return to paused, never straight into reacting.
-    if (e.type !== 'SAFETY_CLOSED') return m;
-    const back = m.beforeSafety === 'reacting' ? 'paused' : (m.beforeSafety ?? 'waiting');
-    return { state: back, beforeSafety: null };
-  }
-  const next = TABLE[m.state][e.type];
-  return next ? { state: next, beforeSafety: null } : m;
+export interface Feedback {
+  messageId: string;
+  emotion: EmotionId;
+  reaction: Reaction;
+  at: string;
+}
+
+/** Final reflection, in the user's own words (spec §3 Step 6). Any field may be empty. */
+export interface Reflection {
+  recognizedEmotions: string;
+  influence: string;
+  currentUnderstanding: string;
+}
+
+export interface ActivationRecord {
+  at: string;
+  activeEmotions: EmotionId[];
+  reason: string;
+}
+
+/** Researcher conditions, set before a session and recorded with it (spec §6.3 defaults). */
+export interface Conditions {
+  allowedEmotions: EmotionId[];
+  /** Active emotions when a session starts (spec: 1 to 3). */
+  maxInitialActive: number;
+  /** Active emotions at any later point. */
+  maxActive: number;
+  /** Agent lines before the first question to the user (spec: after 2 to 3). */
+  firstQuestionAfter: number;
+  /** Agent lines in a row without user input before the emotions ask or pause. */
+  maxAgentTurnsWithoutUser: number;
+  /** Agent lines before the Reflect option is offered (needs at least one user input too). */
+  suggestReflectionAfter: number;
+  /** Most lines one emotion may say in a row. */
+  maxConsecutiveTurns: number;
 }
 
 export const DEFAULT_CONDITIONS: Conditions = {
-  definitionVersion: '1.2.0',
-  personalizationEnabled: true,
-  maxRounds: 3,
-  autoAdvance: false,
-  showEvidenceChips: false,
-  fixedNeutralSceneId: null,
-  allowedEmotions: ['joy', 'sadness', 'fear', 'disgust', 'anger'],
+  allowedEmotions: [...EMOTION_IDS],
+  maxInitialActive: 3,
+  maxActive: 4,
+  firstQuestionAfter: 2,
+  maxAgentTurnsWithoutUser: 4,
+  suggestReflectionAfter: 10,
+  maxConsecutiveTurns: 3,
 };
+
+export interface Session {
+  id: string;
+  participantId: string; // separate from anything the user types
+  startedAt: string;
+  endedAt: string | null;
+  userAvatar: string;
+  /** Participant consent to store this session for research (spec §9). Without it nothing is written to disk. */
+  researchConsent: boolean;
+  promptVersion: string;
+  conditions: Conditions;
+  context: SharedContext;
+  feedback: Feedback[];
+  activationHistory: ActivationRecord[];
+  reflection: Reflection | null;
+}
+
+export function emptyContext(): SharedContext {
+  return {
+    originalEvent: '',
+    conversationHistory: [],
+    userProvidedContext: [],
+    endorsedInterpretations: [],
+    rejectedInterpretations: [],
+    unresolvedQuestions: [],
+    activeEmotions: [],
+    sessionPhase: 'simulation',
+  };
+}
+
+/** Visual/behavioural state of one emotion on the canvas (spec §4.2). */
+export type AgentState = 'observing' | 'listening' | 'speaking' | 'asking' | 'responding';

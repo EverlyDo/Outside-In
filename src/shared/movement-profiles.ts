@@ -8,13 +8,13 @@ import type { EmotionId } from './emotion-definitions';
 export interface MovementProfile {
   speed: number; // px per second
   dwellTime: number; // ms pause between moves
-  range: number; // 0..1 share of the canvas it roams
+  range: number; // 0..1 share of its own home zone it roams (zones never overlap)
 }
 
 export const MOVEMENT_PROFILES: Record<EmotionId, MovementProfile> = {
-  joy: { speed: 90, dwellTime: 1200, range: 0.7 },
-  sadness: { speed: 30, dwellTime: 3000, range: 0.3 },
-  fear: { speed: 140, dwellTime: 500, range: 0.9 }, // doc: changes position often, crosses the space
-  disgust: { speed: 60, dwellTime: 2000, range: 0.4 },
-  anger: { speed: 110, dwellTime: 1500, range: 0.5 },
+  joy: { speed: 50, dwellTime: 2000, range: 0.7 },
+  sadness: { speed: 18, dwellTime: 4500, range: 0.3 },
+  fear: { speed: 70, dwellTime: 900, range: 0.5 }, // doc: changes position often; kept to short, frequent moves
+  disgust: { speed: 30, dwellTime: 3000, range: 0.4 },
+  anger: { speed: 55, dwellTime: 2200, range: 0.6 },
 };

@@ -66,7 +66,7 @@ export function ComposerCard({
 }) {
   const [text, setText] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => ref.current?.focus(), [emotion, kind]);
+  useEffect(() => { ref.current?.focus(); }, [emotion, kind]);
   const canSend = text.trim() && (kind === 'wait' || emotion);
   const placeholder =
     kind === 'wait'
@@ -153,7 +153,7 @@ export function ConversationHistory({
 }) {
   const end = useRef<HTMLDivElement>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), [messages.length]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [messages.length]);
   return (
     <aside className="history" data-component="ConversationHistory" aria-label="Conversation history">
       {onClose && (

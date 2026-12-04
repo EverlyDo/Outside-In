@@ -141,10 +141,6 @@ export function CoverScreen({ onEnter }: { onEnter: () => void }) {
   return (
     <main data-component="CoverScreen" className="cover">
       <DreamBackdrop />
-      <header className="cover-corners">
-        <span>Outside In</span>
-        <span>Self-distanced emotional reflection</span>
-      </header>
       <div className="cover-inner">
         <h1 className="cover-title">
           Outside In<span className="semi">;</span>

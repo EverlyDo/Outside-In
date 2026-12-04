@@ -35,7 +35,7 @@ export interface UiState {
   notice: string | null;
   safety: boolean;
   reflectionToastDismissed: boolean;
-  /** The user pressed Start listening; until then the room is quiet. */
+  /** The user pressed Join in; until then the room is quiet. */
   started: boolean;
   /** The Guide card is open (pauses the conversation). */
   guide: boolean;
@@ -134,7 +134,7 @@ export function useUiStore(initial: UiState = INITIAL_UI) {
   return useReducer(reducer, initial);
 }
 
-/** The next line may be generated now (it can be prepared before Start listening). */
+/** The next line may be generated now (it can be prepared before Join in). */
 export function canGenerate(s: UiState): boolean {
   return (
     s.screen === 'conversation' &&

@@ -204,7 +204,6 @@ textarea, input { font: inherit; }
 
 /* ---- cover ---- */
 .cover { position: relative; min-height: 100%; overflow: hidden; background: var(--grain), var(--dream); color: #fff; display: flex; flex-direction: column; align-items: center; }
-.cover-corners { position: relative; z-index: 2; width: 100%; display: flex; justify-content: space-between; padding: 22px 30px 0; font-size: 15px; letter-spacing: .2px; opacity: .95; }
 .cover-inner { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 12px 24px 24px; text-align: center; }
 .cover-title { margin: 0; font-family: var(--serif); font-style: italic; font-weight: normal; font-size: clamp(56px, 9vw, 112px); line-height: .95; letter-spacing: -1.5px; text-shadow: 0 6px 30px rgba(120,30,90,.25); }
 .cover-title .semi { opacity: .85; }

@@ -79,7 +79,7 @@ Each emotion keeps its own lane in an upper band of the room (cover order: Anger
 | speaking | front of the band, a step toward the centre, with a bubble |
 | asking / responding | comes down to stand beside the user |
 
-All emotions are the same size; the user's avatar is 1.25× larger. Pacing: each line stays up for 5 to 14 seconds depending on length (slower per character in Korean), with a 1.6-second pause between lines. The conversation starts only after the user presses *Start listening* on the guide card, and the guide can be reopened with *? Guide*.
+All emotions are the same size; the user's avatar is 1.25× larger. Pacing: each line stays up for 5 to 14 seconds depending on length (slower per character in Korean), with a 1.6-second pause between lines. The conversation starts only after the user presses *Join in* on the guide card, and the guide can be reopened with *? Guide*.
 
 Positions are given in background-image pixels (`roomGeometry`), so emotions stay on the room's floor at any window size.
 

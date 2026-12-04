@@ -24,7 +24,7 @@ export function GuideCard({ intro, onDone }: { intro: boolean; onDone: () => voi
       </ul>
       <div className="row">
         <button className={`btn btn-primary btn-small${intro ? ' btn-glow' : ''}`} data-action={intro ? 'start-listening' : 'close-guide'} onClick={onDone} autoFocus>
-          {intro ? 'Start listening' : 'Got it'}
+          {intro ? 'Join in' : 'Got it'}
         </button>
       </div>
     </div>
